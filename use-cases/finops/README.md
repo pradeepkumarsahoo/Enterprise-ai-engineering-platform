@@ -53,7 +53,9 @@ a self-contained page that recomputes in the browser:
 
 Settings stay in the viewer's browser (and in the link: `#view=proposed&split=even`). "Copy as
 configuration" shows the TOML and budgets to make them everyone's default; "Download CSV" exports
-the team table.
+the team table. Regenerate the screenshot with `python scripts/screenshots.py dashboard`.
+
+![FinOps: cost by team dashboard](../../docs/stakeholder/screenshots/21-finops-dashboard.png)
 
 ## Commands
 

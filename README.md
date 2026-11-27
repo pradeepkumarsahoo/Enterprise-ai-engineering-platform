@@ -283,6 +283,17 @@ Regenerate with `python scripts/screenshots.py finops`.
 
 ![FinOps: cloud cost by team](docs/stakeholder/screenshots/20-finops-cost-by-team.png)
 
+### FinOps — cost by team dashboard (working code)
+The customisable dashboard written by `ecc finops dashboard`
+([sample page](use-cases/finops/reports/cost-by-team-dashboard.html)). Monthly cost per team with
+November's forecast, budgets compared with that forecast (Loyalty and Platform are over), and
+controls for the view (today's tags, approved or all tag proposals), cost basis, months,
+environments, categories and the split of shared costs. Below it, the tagging agent's proposals:
+each waits for the owning team, and nothing is tagged by the system.
+Regenerate with `python scripts/screenshots.py dashboard`.
+
+![FinOps: cost by team dashboard](docs/stakeholder/screenshots/21-finops-dashboard.png)
+
 ### Licensing & TCO
 A multi-year estimate with the formula shown, using a fictional vendor and fictional prices.
 

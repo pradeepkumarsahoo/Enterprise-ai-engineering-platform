@@ -33,6 +33,8 @@ TARGETS = {
                "reports/CHG0030601.html", "19-change-risk-assessment.png", (1440, 1060)),
     "finops": (["finops", "--workdir", "{w}", "analyse"],
                "report.html", "20-finops-cost-by-team.png", (1440, 1500)),
+    "dashboard": ([["finops", "--workdir", "{w}", "tags", "check"], ["finops", "--workdir", "{w}", "dashboard"]],
+                  "dashboard.html", "21-finops-dashboard.png", (1440, 2070)),
 }
 
 CANDIDATES = [
@@ -59,8 +61,9 @@ def find_browser() -> str:
 def shoot(name: str, cli) -> Path:
     args, page, out, (w, h) = TARGETS[name]
     work = Path(tempfile.mkdtemp(prefix=f"ecc-shot-{name}-"))
-    if cli(["--config", str(CONFIG), *[a.replace("{w}", str(work)) for a in args]]) != 0:
-        sys.exit(f"{name}: the run failed")
+    for cmd in (args if isinstance(args[0], list) else [args]):   # one command, or several in order
+        if cli(["--config", str(CONFIG), *[a.replace("{w}", str(work)) for a in cmd]]) != 0:
+            sys.exit(f"{name}: the run failed")
     SHOTS.mkdir(parents=True, exist_ok=True)
     subprocess.run([find_browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-color-profile=srgb",
                     f"--window-size={w},{h}", "--virtual-time-budget=15000", f"--screenshot={SHOTS / out}",
