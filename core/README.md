@@ -25,6 +25,7 @@ core/                          ecc-core: shared platform code, no use-case logic
     sources.py                 read-only sources shared by several use cases (runbooks); read_data for data files
     figures.py                 the invented-figures check for drafted text
     page.py                    shared look of the HTML pages use cases write
+    charts.py                  one inline-SVG line chart with a limit line (capacity planning)
     servicenow.py              read-only ServiceNow connector: REST Table API or fixtures; sn_time
   tests/
 use-cases/
@@ -33,6 +34,7 @@ use-cases/
   architecture-adlc/           ecc-architecture · use case 3
   change-risk/                 ecc-change       · use case 4
   finops/                      ecc-finops       · use case 5
+  capacity-planning/           ecc-capacity     · use case 6
     README.md                  what it does, commands, settings, code map
     pyproject.toml             depends on ecc-core only
     src/ecc_<name>/            the package; __init__.py declares USE_CASE
@@ -62,6 +64,7 @@ python ecc.py knowledge evaluate
 python ecc.py architecture run --requirement-doc use-cases/architecture-adlc/data/synthetic/requirement-document.md
 python ecc.py change assess
 python ecc.py finops analyse
+python ecc.py capacity forecast
 python -m pytest                             # every package's tests, no network
 ```
 
@@ -70,7 +73,7 @@ Each use case's README lists its commands.
 **Install as packages** (optional), then use `ecc` instead of `python ecc.py`:
 
 ```bash
-pip install -e core -e use-cases/incident-investigation -e use-cases/knowledge-runbooks -e use-cases/architecture-adlc -e use-cases/change-risk -e use-cases/finops
+pip install -e core -e use-cases/incident-investigation -e use-cases/knowledge-runbooks -e use-cases/architecture-adlc -e use-cases/change-risk -e use-cases/finops \n            -e use-cases/capacity-planning
 pip install -e "core[claude]"                # only for provider = "claude"
 ```
 

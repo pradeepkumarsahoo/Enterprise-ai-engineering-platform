@@ -5,6 +5,7 @@
     python scripts/screenshots.py architecture     # use case 3: requirement document -> architecture
     python scripts/screenshots.py change           # use case 4: change risk report for CHG0030601
     python scripts/screenshots.py finops           # use case 5: cloud cost by team
+    python scripts/screenshots.py capacity         # use case 6: capacity plan for the next promotion
 
 Each target runs the real command through the product configuration, opens the HTML page it wrote
 in a headless Chromium browser (Edge or Chrome) and saves the top of the page. Needs Edge or Chrome;
@@ -35,6 +36,7 @@ TARGETS = {
                "report.html", "20-finops-cost-by-team.png", (1440, 1500)),
     "dashboard": ([["finops", "--workdir", "{w}", "tags", "check"], ["finops", "--workdir", "{w}", "dashboard"]],
                   "dashboard.html", "21-finops-dashboard.png", (1440, 2070)),
+    "capacity": (["capacity", "--workdir", "{w}", "forecast"], "report.html", "22-capacity-plan.png", (1440, 1080)),
 }
 
 CANDIDATES = [
@@ -66,6 +68,7 @@ def shoot(name: str, cli) -> Path:
             sys.exit(f"{name}: the run failed")
     SHOTS.mkdir(parents=True, exist_ok=True)
     subprocess.run([find_browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-color-profile=srgb",
+                    f"--user-data-dir={work / 'browser'}",       # own profile: a running browser cannot block it
                     f"--window-size={w},{h}", "--virtual-time-budget=15000", f"--screenshot={SHOTS / out}",
                     (work / page).as_uri()], check=True, capture_output=True)
     return SHOTS / out

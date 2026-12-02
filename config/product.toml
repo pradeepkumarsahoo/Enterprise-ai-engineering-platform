@@ -220,3 +220,31 @@ rejected_drafts_max = 0
 invented_figures_max = 0
 cloud_changes_max = 0
 note = "Use case 5. Placeholder thresholds; replace with targets agreed with finance and the FinOps lead after a run on a real cost export."
+
+
+# ------------------------------------------------------------------ use case 6
+[use_cases.capacity]
+enabled = true
+module = "ecc_capacity"
+
+[use_cases.capacity.paths]
+capacity_dir = "use-cases/capacity-planning/data/synthetic"   # weekly peaks, capacity, promotions calendar, labels
+
+# Who may approve a scaling change (an engineering lead of the platform team, never an agent) is
+# governance and lives in code.
+[use_cases.capacity.settings]
+headroom_min = 0.15                # headroom at the forecast peak below this is tight; below 0 is short
+headroom_target = 0.25             # proposals size capacity for this headroom
+over_headroom_min = 0.60           # above this headroom ...
+over_cpu_p95_max = 25.0            # ... with 30-day CPU p95 under this, a service is over-provisioned
+min_weeks = 8                      # weeks of peaks without a promotion needed for a trend
+event = ""                         # promotion to plan for; "" = the next one in the calendar
+
+[use_cases.capacity.gates]
+band_accuracy_min = 0.9
+first_constraint_match = true
+proposal_sizes_match = true
+rejected_drafts_max = 0
+invented_figures_max = 0
+changes_applied_max = 0
+note = "Use case 6. Placeholder thresholds; replace with targets agreed with the platform team after a backtest on a real promotion."

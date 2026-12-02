@@ -1,0 +1,87 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "as_of": "2026-11-17",
+  "services": {
+    "loyalty-ledger": {
+      "tier": 0,
+      "owner": "Loyalty",
+      "capacity_rps": 2600,
+      "constraint": "DB write IOPS",
+      "scaling_unit": "write replica",
+      "units": 3,
+      "max_units": 8,
+      "unit_cost_usd_month": 700,
+      "lead_time_days": 2
+    },
+    "promotion-engine": {
+      "tier": 1,
+      "owner": "Loyalty",
+      "capacity_rps": 4000,
+      "constraint": "Autoscaler max pods",
+      "scaling_unit": "pod",
+      "units": 12,
+      "max_units": 24,
+      "unit_cost_usd_month": 90,
+      "lead_time_days": 1
+    },
+    "membership-api": {
+      "tier": 0,
+      "owner": "Membership & Identity",
+      "capacity_rps": 3000,
+      "constraint": "DB connection pool",
+      "scaling_unit": "pool slot block",
+      "units": 5,
+      "max_units": 8,
+      "unit_cost_usd_month": 0,
+      "lead_time_days": 1
+    },
+    "order-service": {
+      "tier": 1,
+      "owner": "Commerce",
+      "capacity_rps": 2500,
+      "constraint": "Node CPU",
+      "scaling_unit": "node",
+      "units": 5,
+      "max_units": 10,
+      "unit_cost_usd_month": 420,
+      "lead_time_days": 1
+    },
+    "notification-worker": {
+      "tier": 1,
+      "owner": "Platform",
+      "capacity_rps": 1500,
+      "constraint": "Queue consumers",
+      "scaling_unit": "consumer",
+      "units": 6,
+      "max_units": 12,
+      "unit_cost_usd_month": 60,
+      "lead_time_days": 1
+    },
+    "inventory-service": {
+      "tier": 2,
+      "owner": "Commerce",
+      "capacity_rps": 2000,
+      "constraint": "Node CPU",
+      "scaling_unit": "node",
+      "units": 4,
+      "max_units": 8,
+      "unit_cost_usd_month": 450,
+      "lead_time_days": 1
+    },
+    "partner-gateway": {
+      "tier": 1,
+      "owner": "Commerce",
+      "capacity_rps": 1800,
+      "constraint": "Upstream partner rate limit",
+      "scaling_unit": "gateway instance",
+      "units": 3,
+      "max_units": 6,
+      "unit_cost_usd_month": 300,
+      "lead_time_days": 3
+    }
+  }
+}

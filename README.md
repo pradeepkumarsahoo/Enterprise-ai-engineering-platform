@@ -17,7 +17,7 @@ a governed AI layer for the software lifecycle and production operations.
 > Independently developed reference concept. All data shown is synthetic, and the prototype uses a
 > deterministic mock AI provider. Nothing here is a production outcome.
 
-**Code:** the first five use cases are implemented, one folder each under [`use-cases/`](use-cases/), on a
+**Code:** six use cases are implemented, one folder each under [`use-cases/`](use-cases/), on a
 shared [`core/`](core/), configured by [`config/product.toml`](config/product.toml).
 1. **Incident investigation:** on past incidents first, then alongside on-call engineers.
 2. **Knowledge & runbooks:** stale runbooks, repeat incidents and drafted fixes.
@@ -30,6 +30,8 @@ shared [`core/`](core/), configured by [`config/product.toml`](config/product.to
    plans, and recommendations with estimated and realised savings in separate columns. A tagging
    agent checks every cloud resource and proposes tag fixes for the owning team to approve, and a
    customisable dashboard shows the cost of each team.
+6. **Capacity planning:** the next promotion's peak forecast from weekly peaks and the promotions
+   calendar, headroom and first constraint per service, and sized scaling proposals for the platform team.
 
 See [section 5](#5-implementation) for what is built and
 [section 6](#6-decisions-and-trade-offs-made-during-development) for the decisions behind it.
@@ -344,6 +346,14 @@ explains the forecast, lists what it could not establish, and drafts a scaling p
 
 ![Capacity planning](docs/stakeholder/screenshots/12-capacity-planning.png)
 
+### Capacity planning — working code
+Not the prototype: the page written by use case 6 ([section 5.6](#56-use-case-6--capacity-planning))
+for the Dec 6–7 weekend. Weekly peaks with the forecast against capacity, headroom per service, what
+could not be established, and sized proposals waiting for the platform team.
+Regenerate with `python scripts/screenshots.py capacity`.
+
+![Capacity plan](docs/stakeholder/screenshots/22-capacity-plan.png)
+
 ### Resilience & DR
 Recovery targets compared with measured drill results. Two tier-0/1 services have never been
 drilled, and the `loyalty-ledger` plan restores from a backup vault retired in July. The agent drafts
@@ -383,7 +393,7 @@ an onboarding pack and a practice incident.
 ## 5. Implementation
 
 Code: [`core/`](core/) + one package per use case in [`use-cases/`](use-cases/) · Python 3.11+ ·
-standard library only · 186 automated tests · each package builds as an installable wheel. Five use
+standard library only · 204 automated tests · each package builds as an installable wheel. Six use
 cases are implemented, in priority order:
 
 | # | Use case | Status | What it proves |
@@ -393,8 +403,9 @@ cases are implemented, in priority order:
 | 3 | Architecture & ADLC | Implemented | A requirement document becomes a reviewed design: options scored against NFRs in code, an ADR, stories and a diagram, with no invented figures |
 | 4 | Change risk | Implemented | Risky changes are caught before release, with every point of the score traceable and a two-person gate the agent cannot bypass |
 | 5 | FinOps | Implemented | Cost anomalies are flagged with a likely cause while they can still be stopped, and savings are estimated by formula and then measured from the bill, never mixed |
+| 6 | Capacity planning | Implemented | The next peak is forecast in code from history and the promotions calendar; missing data shows as unknown, not safe |
 
-All five share the same building blocks: read-only sources, evidence numbered in code, a deterministic
+All six share the same building blocks: read-only sources, evidence numbered in code, a deterministic
 first pass, one structured model call with no tools, validation in code, policy-set approvals, an
 append-only audit log and an evaluation against held-out labels.
 
@@ -824,7 +835,52 @@ Reports: [`finops-report.md`](use-cases/finops/reports/finops-report.md) · page
 
 ![Use case 5: FinOps, cloud cost by team](docs/stakeholder/screenshots/20-finops-cost-by-team.png)
 
-### 5.6 Code structure and configuration
+### 5.6 Use case 6 — Capacity planning
+
+**Why sixth.** Use cases 1–5 explain what already happened; capacity planning is the first of four
+Operate use cases that look ahead. It needs only metrics, the promotions calendar and capacity
+figures, all read-only. Every number is computed in code, so the agent only explains.
+
+```mermaid
+flowchart LR
+    A[Read-only sources<br/>13 weeks of weekly peaks<br/>promotions calendar<br/>capacity + first constraint] --> B[Forecast in code<br/>trend baseline × uplift<br/>scaled by region share]
+    B --> C[Headroom and band<br/>short · tight · ok<br/>over-provisioned · unknown]
+    C --> D[Proposals in code<br/>units for target headroom<br/>cost · apply-by date]
+    D --> E[Model: summary, unknowns,<br/>proposal rationale only]
+    E --> F[Validation in code<br/>no invented figures<br/>only proposals code made]
+    F --> G[Platform lead approves<br/>their pipeline applies]
+    G --> H[(Audit log)]
+```
+
+1. **Read.** Weekly peak requests per service, capacity and its first constraint (from load tests
+   and the platform inventory), and the promotions calendar with the share of traffic per region.
+2. **Forecast (code).** A linear trend fitted on weeks without a promotion gives the baseline in the
+   event week. The uplift measured at the last promotion is scaled by region share: the last one
+   was EU-only (55% of traffic), the next covers every region.
+3. **Band (code).** Headroom at the forecast peak decides the band: short below 0, tight below 15%,
+   over-provisioned above 60% with CPU p95 under 25%. A service with no metrics for the past event
+   week is **unknown**, never ok.
+4. **Size (code).** Scaling units for 25% headroom, capped at the maximum, with monthly cost and an
+   apply-by date (event start minus lead time). Over-provisioned services get a rightsizing proposal.
+5. **Explain (model) and validate (code).** The model writes a summary, adds unknowns and explains
+   each proposal. Any figure not in the evidence, or a proposal the code did not make, is rejected.
+6. **Approve (code, governance).** Only an active engineering lead of the Platform team, from the team
+   directory, may decide. An agent never can. A new forecast gets a new plan ID and needs new decisions.
+
+**Result (mock provider):** for the Dec 6–7 double-points weekend, `loyalty-ledger` is **short by
+31%** (forecast 3,403 rps against 2,600 rps of DB write IOPS) and runs out first. `promotion-engine`
+(12%) and `notification-worker` (10%) are tight. `inventory-service` is over-provisioned, and
+`partner-gateway` is **unknown**, because its metrics have a gap in the week of the last promotion.
+There are three scale-up proposals (+$2,490 a month) and one rightsizing (−$900). All 7 bands, the
+first constraint and every proposal size match the labels.
+
+Reports: [`capacity-plan-PROMO-1206.md`](use-cases/capacity-planning/reports/capacity-plan-PROMO-1206.md) ·
+page [`capacity-plan-PROMO-1206.html`](use-cases/capacity-planning/reports/capacity-plan-PROMO-1206.html) ·
+[`capacity-evaluation-mock.md`](use-cases/capacity-planning/reports/capacity-evaluation-mock.md).
+
+![Use case 6: capacity plan](docs/stakeholder/screenshots/22-capacity-plan.png)
+
+### 5.7 Code structure and configuration
 
 The code is one platform core plus one folder per use case. Details, and how to add a use case:
 [`core/README.md`](core/README.md).
@@ -833,13 +889,15 @@ The code is one platform core plus one folder per use case. Details, and how to 
 config/product.toml          one file configures the whole product
 ecc.py                       run `ecc` from a checkout, nothing installed
 core/                        ecc-core: configuration, plugin contract, ecc CLI, Claude client,
-                             evidence, secret redaction + injection flagging, audit log, shared sources
+                             evidence, secret redaction + injection flagging, audit log, shared sources,
+                             page styling and a small SVG line chart
 use-cases/
   incident-investigation/    ecc-incident      src/ · data/ · tests/ · reports/ · README.md · pyproject.toml
   knowledge-runbooks/        ecc-knowledge     (same layout)
   architecture-adlc/         ecc-architecture  (same layout)
   change-risk/               ecc-change        (same layout)
   finops/                    ecc-finops        (same layout)
+  capacity-planning/         ecc-capacity      (same layout)
 shared-data/                 data read by more than one use case (runbooks, service catalogue, team directory, ServiceNow fixtures)
 scripts/                     synthetic data generator, README screenshots
 ```
@@ -858,7 +916,7 @@ scripts/                     synthetic data generator, README screenshots
   installed is reported by `ecc config validate`, never silently replaced by a default. Approval
   and risk rules stay in code, because they are governance.
 
-### 5.7 What is built, and what is not yet
+### 5.8 What is built, and what is not yet
 
 | Area | Built | Not yet |
 |------|-------|---------|
@@ -868,17 +926,18 @@ scripts/                     synthetic data generator, README screenshots
 | Use case 3 | Requirement document intake with quote and figure checks, option-by-NFR assessment, ranking, ADR conflicts, open questions, drafted ADR and stories with validation, NFR traceability, Mermaid container diagram, proposal pack as Markdown and an HTML page, approver feedback, evaluation | Reading Word or PDF directly (export to Markdown first), diagrams for options other than the preferred one, cost estimates (left to Licensing & TCO), writing approved ADRs and stories to the repository or Jira (deliberately not built) |
 | Use case 4 | 11 risk factors with evidence, configurable weights and bands, similar past changes without look-ahead, drafted conditions with validation, two-person release gate tied to the assessment, Markdown and HTML report, backtest | Real Git host and CI adapters, load-test and runtime signals (the backtest's miss), a pipeline check that reads the gate |
 | Use case 5 | Tagging agent over the whole inventory (inventory, AWS tagging API and Azure Resource Graph shapes) proposing fixes with scored confidence, owning-team approval, a tagging plan never run here; a customisable cost-by-team dashboard (views, basis, filters, shared-cost split, budgets, CSV, copy as configuration); cost export adapters for FOCUS, AWS CUR 2.0 and Azure cost details (format detected), billed and amortised cost kept apart, allocation by tag and catalogue, spend by team with run-rate forecast, z-score anomalies with floors, daily step-change alerts, likely cause with points-based confidence, reservations and savings plans (utilisation, expiry), 6 recommendation rules with formulas, savings register, decisions checked against the team directory, realised savings measured from the bill, drafted explanations and notes with validation, Markdown and HTML report with chart, evaluation | Reading the export from the cloud's storage bucket (files only today), a real metrics adapter, Azure billed cost (the amortised export has none; it needs the actual-cost export too), currencies other than USD, a breakdown below the resource (e.g. log volume per service), savings plan exchange and sharing across accounts |
+| Use case 6 | Trend and uplift forecast scaled by region share, headroom bands with an explicit unknown, scaling and rightsizing proposals with cost and apply-by date, drafted explanation with validation, platform-lead approval from the team directory, plan ID binding decisions to one forecast, Markdown and HTML report with chart, evaluation | A real metrics adapter, intraday peaks (the time each constraint is hit), partner traffic forecasts, a backtest on a past promotion, handing approved proposals to the platform pipeline |
 | Platform | Core package, plugin contract, one `ecc` CLI, product configuration with strict validation and environment overrides, a package per use case | Per-environment configuration files, secrets from a vault, a service deployment |
-| Model | Mock (default) and one Claude Opus 5.5 client in core, used by every use case; request shape tested offline | A paid run with Claude. Commands are ready: `ecc incident replay --provider claude`, `ecc knowledge evaluate --provider claude`, `ecc architecture evaluate --provider claude`, `ecc change assess --provider claude`, `ecc finops analyse --provider claude` |
-| Governance | Policy-set risk and approval, append-only audit, secret redaction, injection flagging | Approval workflow and UI from the prototype; tamper-evident audit storage |
-| Quality | 186 tests (39 core, 27 + 13 + 35 + 17 + 55 per use case), compile check, a test that use cases never import each other, the first four packages built and installed in a clean virtualenv | CI pipeline; a wheel build of `ecc-finops` (the local Python lacks the `wheel` package) |
+| Model | Mock (default) and one Claude Opus 5.5 client in core, used by every use case; request shape tested offline | A paid run with Claude. Commands are ready: `ecc incident replay --provider claude`, `ecc knowledge evaluate --provider claude`, `ecc architecture evaluate --provider claude`, `ecc change assess --provider claude`, `ecc finops analyse --provider claude`, `ecc capacity forecast --provider claude` |
+| Governance | Policy-set risk and approval (release gate, FinOps team decisions, platform-lead approval of scaling, all in code), append-only audit, secret redaction, injection flagging | Approval workflow and UI from the prototype; tamper-evident audit storage |
+| Quality | 204 tests (40 core, 27 + 13 + 35 + 17 + 55 + 17 per use case), compile check, a test that use cases never import each other and that covers every package folder, the first four packages built and installed in a clean virtualenv | CI pipeline; wheel builds of `ecc-finops` and `ecc-capacity` (the local Python lacks the `wheel` package) |
 
-### 5.8 Build, test and run
+### 5.9 Build, test and run
 
 Python 3.11 or newer; nothing to install for the mock provider. Run from the repository root.
 
 ```bash
-python -m pytest                                   # 186 tests across core and the five use cases, no network
+python -m pytest                                   # 204 tests across core and the six use cases, no network
 python ecc.py use-cases                            # what is enabled
 python ecc.py config validate                      # check config/product.toml and every data path
 
@@ -922,8 +981,15 @@ python ecc.py finops tags decide TAG-loyalty-cache --by dana.owner --note "Our c
 python ecc.py finops tags plan                     # approved changes as AWS/Azure commands, for the team to run
 python ecc.py finops dashboard                     # cost by team, customisable -> runs/finops/dashboard.html
 
+# Use case 6: capacity planning
+python ecc.py capacity forecast                    # next promotion's peak, headroom, proposals -> runs/capacity/report.html
+python ecc.py capacity decide PROP-loyalty-ledger --by noor.lead --note "Replicas by Dec 4"   # Platform engineering lead
+python ecc.py capacity status
+python ecc.py capacity evaluate
+
 # Install as packages (optional): then `ecc ...` replaces `python ecc.py ...`
-pip install -e core -e use-cases/incident-investigation -e use-cases/knowledge-runbooks -e use-cases/architecture-adlc -e use-cases/change-risk -e use-cases/finops
+pip install -e core -e use-cases/incident-investigation -e use-cases/knowledge-runbooks -e use-cases/architecture-adlc -e use-cases/change-risk -e use-cases/finops \
+            -e use-cases/capacity-planning
 
 # With Claude (costs money; needs ANTHROPIC_API_KEY or an `ant auth login` profile)
 pip install -e "core[claude]"
@@ -932,6 +998,7 @@ python ecc.py knowledge evaluate --provider claude
 python ecc.py architecture evaluate --provider claude
 python ecc.py change assess --provider claude
 python ecc.py finops analyse --provider claude
+python ecc.py capacity forecast --provider claude
 ```
 
 ---
@@ -1050,7 +1117,17 @@ python ecc.py finops analyse --provider claude
 | Output | Report and decisions only; no write to the cloud or a ticketing system | Open tickets or apply schedules automatically | Zero risk during the pilot; ticket creation is the natural next step |
 | Chart | Stacked monthly columns by team, fixed colour per team, forecast faded and outlined, table view under it | A line per team | The question is "how much, and who": totals and composition per month; the table carries exact values |
 
-### 6.7 Decisions made while building
+### 6.7 Use case 6 — Capacity planning
+
+| Decision | Chosen | Alternative considered | Why |
+|----------|--------|------------------------|-----|
+| Forecast method | Linear trend on weeks without a promotion × uplift from the last promotion, scaled by region share | A seasonal model or the model's own estimate | Readable, repeatable and arguable line by line; 13 weekly points are too few for anything heavier |
+| Regions with no promotion history | Assume the same uplift per share of traffic, and say so in the unknowns | Leave them out | The forecast needs a number, and the assumption is stated where the reader sees it |
+| Missing data | A service with no metrics for the past event week is "unknown", with its baseline stated | Use the baseline as the forecast | A baseline-only number would look safe for the one week that matters |
+| Who may approve | An active engineering lead of the Platform team, from the team directory, in code | Any service owner | The platform team runs the scaling pipeline; approval rules are governance |
+| Approvals and new forecasts | Tied to a plan ID computed from the forecast | Per proposal ID | An approval must refer to the numbers that were reviewed |
+
+### 6.8 Decisions made while building
 
 | Situation | Decision | Why |
 |-----------|----------|-----|
@@ -1076,6 +1153,10 @@ python ecc.py finops analyse --provider claude
 | ServiceNow time parsing, the model's evidence block and the data-file reader were copied in three use cases each | Moved to core (`sn_time`, `render_evidence`, `read_data`); FinOps' 380-line analysis module split into rules, spend, anomalies, causes and evidence | Same outputs, byte for byte, checked against the previous commit; each module now has one job |
 | The FinOps evaluation stated that three planted series were "not flagged, on purpose", as text in the code | The series moved into `labels.json` and the evaluation now checks them; a test shows the check fails when the floors are removed | A claim in a report should be measured, not written in |
 | The chart palette validator needs Node.js, which isn't installed | Used the reference palette's first four slots, documented as passing in light and dark, with grey for unallocated | Teams keep fixed colours; the table view under the chart carries every number for anyone who can't tell them apart |
+| Capacity validation rejected a code-written unknown: "baseline alone would be 789 rps" was in no evidence record | The baseline got its own evidence record; code-written unknowns are kept apart from the model's, which can only add to them | The check was right. Found on the first run, like the FinOps threshold case |
+| Capacity needed a line chart with a limit line, which the other Operate modules will need too | One small inline-SVG chart in core (`charts.py`) | Use cases never import each other; shared code belongs in core |
+| The first render clipped the y-axis labels ("000 rps") and the "forecast" label | Compact ticks (1k), labels near the right edge anchored to the left, the limit label moved left | Found by looking at the rendered pages, not the SVG text |
+| Mock results for use case 6 are perfect | Stated in every evaluation report | The synthetic data and labels were written together; the scores prove the plumbing, not accuracy |
 
 ---
 

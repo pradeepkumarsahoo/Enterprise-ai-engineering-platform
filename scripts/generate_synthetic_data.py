@@ -1,5 +1,5 @@
 # Author: Pradeep Sahoo
-"""Generate the synthetic datasets used by the three use cases.
+"""Generate the synthetic datasets used by the use cases.
 
 Everything here is fictional. Each scenario is built from a small set of
 parameters with a fixed random seed, so the output is reproducible:
@@ -35,6 +35,7 @@ Writes, under the repository root:
     use-cases/architecture-adlc/data/synthetic/patterns.json    reference architecture patterns
     use-cases/architecture-adlc/data/synthetic/adrs.json        existing architecture decision records
     use-cases/architecture-adlc/data/synthetic/labels.json      expected assessment and traceability (scoring only)
+    use-cases/capacity-planning/data/synthetic/                 weekly peaks, capacity, promotions calendar, labels
 
 JSON files carry a "_meta" block with the author and generator; readers ignore it.
 """
@@ -1146,6 +1147,82 @@ FINOPS_LABELS = {   # written by hand from the scenario; never read by the analy
 }
 
 
+# ---------------------------------------------------------------- use case 6: capacity planning
+# Matches the prototype screen: peak readiness for a double-points weekend on Dec 6-7.
+CAP = REPO / "use-cases" / "capacity-planning" / "data" / "synthetic"
+CAP_AS_OF = "2026-11-17"
+
+# Weekly peak requests per second, ISO weeks 2026-W34..W46. The past promotion (W41) was EU-only.
+# base + growth * (week - 34), with 1% noise; the W41 peak is the recorded event peak.
+CAP_SERVICES = {
+    "loyalty-ledger": dict(base=1200, growth=15, event_peak=2300, cpu=62),
+    "promotion-engine": dict(base=1500, growth=10, event_peak=2550, cpu=55),
+    "membership-api": dict(base=1000, growth=5, event_peak=1350, cpu=41),
+    "order-service": dict(base=900, growth=4, event_peak=935, cpu=48),
+    "notification-worker": dict(base=400, growth=2, event_peak=900, cpu=37),
+    "inventory-service": dict(base=550, growth=0, event_peak=560, cpu=18),
+    "partner-gateway": dict(base=700, growth=6, event_peak=None, cpu=44, gap=(40, 42)),   # metrics gap W40-W42
+}
+CAP_CAPACITY = {   # current capacity and its first constraint, from load tests and the platform inventory
+    "loyalty-ledger": dict(tier=0, owner="Loyalty", capacity_rps=2600, constraint="DB write IOPS",
+                           scaling_unit="write replica", units=3, max_units=8, unit_cost_usd_month=700, lead_time_days=2),
+    "promotion-engine": dict(tier=1, owner="Loyalty", capacity_rps=4000, constraint="Autoscaler max pods",
+                             scaling_unit="pod", units=12, max_units=24, unit_cost_usd_month=90, lead_time_days=1),
+    "membership-api": dict(tier=0, owner="Membership & Identity", capacity_rps=3000, constraint="DB connection pool",
+                           scaling_unit="pool slot block", units=5, max_units=8, unit_cost_usd_month=0, lead_time_days=1),
+    "order-service": dict(tier=1, owner="Commerce", capacity_rps=2500, constraint="Node CPU",
+                          scaling_unit="node", units=5, max_units=10, unit_cost_usd_month=420, lead_time_days=1),
+    "notification-worker": dict(tier=1, owner="Platform", capacity_rps=1500, constraint="Queue consumers",
+                                scaling_unit="consumer", units=6, max_units=12, unit_cost_usd_month=60, lead_time_days=1),
+    "inventory-service": dict(tier=2, owner="Commerce", capacity_rps=2000, constraint="Node CPU",
+                              scaling_unit="node", units=4, max_units=8, unit_cost_usd_month=450, lead_time_days=1),
+    "partner-gateway": dict(tier=1, owner="Commerce", capacity_rps=1800, constraint="Upstream partner rate limit",
+                            scaling_unit="gateway instance", units=3, max_units=6, unit_cost_usd_month=300, lead_time_days=3),
+}
+CAP_PROMOTIONS = {
+    "traffic_share_by_region": {"EU": 0.55, "US": 0.30, "APAC": 0.15},
+    "events": [
+        {"id": "PROMO-1010", "name": "Double-points weekend (EU only)", "start": "2026-10-10", "end": "2026-10-11",
+         "regions": ["EU"]},
+        {"id": "PROMO-1206", "name": "Double-points weekend", "start": "2026-12-06", "end": "2026-12-07",
+         "regions": ["EU", "US", "APAC"],
+         "notes": "Mobile push at 09:00 local time; whether it is staggered by region is not decided."},
+    ],
+}
+CAPACITY_LABELS = {   # written by hand from the scenario; never read by the forecast
+    "bands": {"loyalty-ledger": "short", "promotion-engine": "tight", "notification-worker": "tight",
+              "membership-api": "ok", "order-service": "ok", "inventory-service": "over_provisioned",
+              "partner-gateway": "unknown"},
+    "first_constraint": "loyalty-ledger",
+    "proposal_units": {"loyalty-ledger": 6, "promotion-engine": 15, "notification-worker": 8},
+    "rightsizing_units": {"inventory-service": 2},
+}
+
+
+def capacity_metrics() -> dict:
+    rng = random.Random(606)
+    out = {}
+    for svc, p in CAP_SERVICES.items():
+        peaks = {}
+        for w in range(34, 47):
+            if p.get("gap") and p["gap"][0] <= w <= p["gap"][1]:
+                continue                                   # no data: collector outage
+            if w == 41 and p["event_peak"]:
+                peaks[f"2026-W{w}"] = p["event_peak"]
+            else:
+                peaks[f"2026-W{w}"] = round((p["base"] + p["growth"] * (w - 34)) * (1 + rng.uniform(-0.01, 0.01)))
+        out[svc] = {"weekly_peak_rps": peaks, "cpu_p95_30d": p["cpu"]}
+    return {"window": {"from": "2026-W34", "to": "2026-W46"}, "services": out}
+
+
+def write_capacity() -> None:
+    CAP.mkdir(parents=True, exist_ok=True)
+    _write(CAP / "metrics.json", {"_meta": META, **capacity_metrics()})
+    _write(CAP / "capacity.json", {"_meta": META, "as_of": CAP_AS_OF, "services": CAP_CAPACITY})
+    _write(CAP / "promotions.json", {"_meta": META, **CAP_PROMOTIONS})
+    _write(CAP / "labels.json", {"_meta": META, **CAPACITY_LABELS})
+
+
 def requirement_document(req: dict) -> str:
     """The same requirement as a document a product lead would write. Use case 3 can start from either."""
     nfr_names = {n["id"]: n["name"] for n in req["nfrs"]}
@@ -1205,6 +1282,7 @@ def main() -> None:
     _write(FIN / "budgets.json", {"_meta": META, **BUDGETS})
     _write(FIN / "tagging_labels.json", {"_meta": META, **TAGGING_LABELS})
     _write(SHARED / "team_directory.json", {"_meta": META, **TEAM_DIRECTORY})
+    write_capacity()
     for table, rows in SERVICENOW.items():
         _write(SHARED / "servicenow" / f"{table}.json", {"_meta": META, "result": rows})
     for folder, builders in (("incidents", (inc_0987, inc_1011, inc_0995, inc_1003, inc_1019, inc_1024, inc_1039, inc_1036)),

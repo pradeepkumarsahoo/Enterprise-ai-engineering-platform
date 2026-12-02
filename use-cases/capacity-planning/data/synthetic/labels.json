@@ -1,0 +1,25 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "bands": {
+    "loyalty-ledger": "short",
+    "promotion-engine": "tight",
+    "notification-worker": "tight",
+    "membership-api": "ok",
+    "order-service": "ok",
+    "inventory-service": "over_provisioned",
+    "partner-gateway": "unknown"
+  },
+  "first_constraint": "loyalty-ledger",
+  "proposal_units": {
+    "loyalty-ledger": 6,
+    "promotion-engine": 15,
+    "notification-worker": 8
+  },
+  "rightsizing_units": {
+    "inventory-service": 2
+  }
+}

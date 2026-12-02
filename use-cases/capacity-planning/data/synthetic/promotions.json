@@ -1,0 +1,35 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "traffic_share_by_region": {
+    "EU": 0.55,
+    "US": 0.3,
+    "APAC": 0.15
+  },
+  "events": [
+    {
+      "id": "PROMO-1010",
+      "name": "Double-points weekend (EU only)",
+      "start": "2026-10-10",
+      "end": "2026-10-11",
+      "regions": [
+        "EU"
+      ]
+    },
+    {
+      "id": "PROMO-1206",
+      "name": "Double-points weekend",
+      "start": "2026-12-06",
+      "end": "2026-12-07",
+      "regions": [
+        "EU",
+        "US",
+        "APAC"
+      ],
+      "notes": "Mobile push at 09:00 local time; whether it is staggered by region is not decided."
+    }
+  ]
+}

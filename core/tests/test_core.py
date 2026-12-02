@@ -103,9 +103,10 @@ def _copy_config(tmp_path, edit=None) -> Path:
 def test_product_config_loads_and_every_use_case_validates():
     config = load_config(CONFIG)
     assert config.provider == "mock" and config.model.model == "claude-opus-5-5"
-    assert [u.key for u in config.enabled()] == ["incident", "knowledge", "architecture", "change", "finops"]
+    keys = ["incident", "knowledge", "architecture", "change", "finops", "capacity"]
+    assert [u.key for u in config.enabled()] == keys
     contexts = load_enabled(config, check_paths=True)            # every configured path exists
-    assert {c.use_case.key for c in contexts} == {"incident", "knowledge", "architecture", "change", "finops"}
+    assert {c.use_case.key for c in contexts} == set(keys)
     assert config.sources["runbooks"].exists()
 
 
@@ -187,9 +188,18 @@ def test_bad_config_is_reported_not_raised(tmp_path, capsys):
 def test_use_cases_do_not_import_each_other():
     """Each use case depends on ecc_core only."""
     packages = {"ecc_incident": "incident-investigation", "ecc_knowledge": "knowledge-runbooks",
-                "ecc_architecture": "architecture-adlc", "ecc_change": "change-risk", "ecc_finops": "finops"}
+                "ecc_architecture": "architecture-adlc", "ecc_change": "change-risk", "ecc_finops": "finops",
+                "ecc_capacity": "capacity-planning"}
+    assert {p.parent.name for p in (REPO / "use-cases").glob("*/src")} == set(packages.values())
     for pkg, folder in packages.items():
         for f in (REPO / "use-cases" / folder / "src" / pkg).rglob("*.py"):
             text = f.read_text(encoding="utf-8")
             for other in packages:
-                assert other == pkg or other not in text, f"{f} imports {other}"
+                assert other == pkg or not re.search(rf"{other}", text), f"{f} imports {other}"
+
+
+def test_line_chart_draws_gaps_limit_and_hover_titles():
+    from ecc_core.charts import line_chart
+    svg = line_chart([1, 2, None, 4], ["a", "b", "c", "d"], limit=3, limit_label="cap", unit=" rps", highlight=3)
+    assert svg.startswith("<svg") and svg.count('class="series"') == 2          # the gap splits the line
+    assert 'class="limit"' in svg and "cap" in svg and "d: 4 rps" in svg and 'class="pt hl"' in svg
