@@ -1,0 +1,309 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "plans": {
+    "DR-LED-01": {
+      "service": "loyalty-ledger",
+      "updated": "2026-02-10",
+      "scenario": "Primary region lost; fail over to secondary",
+      "abort_if": [
+        "replication lag > 60 s"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Freeze writes at the ledger API",
+          "uses": [
+            "loyalty-ledger-api"
+          ]
+        },
+        {
+          "n": 2,
+          "text": "Promote the secondary database in eu-west-2",
+          "uses": [
+            "loyalty-ledger-db-replica-euw2"
+          ]
+        },
+        {
+          "n": 3,
+          "text": "Repoint ledger-dns to the secondary",
+          "uses": [
+            "ledger-dns"
+          ]
+        },
+        {
+          "n": 4,
+          "text": "Restore the ledger snapshot from backup-vault-eu1",
+          "uses": [
+            "backup-vault-eu1"
+          ]
+        },
+        {
+          "n": 5,
+          "text": "Replay the points journal from the event stream",
+          "uses": [
+            "points-journal-stream"
+          ]
+        },
+        {
+          "n": 6,
+          "text": "Reconcile balances and lift the write freeze",
+          "uses": [
+            "loyalty-ledger-api"
+          ]
+        }
+      ]
+    },
+    "DR-MEM-01": {
+      "service": "membership-api",
+      "updated": "2026-06-02",
+      "scenario": "Primary region lost; fail over to secondary",
+      "abort_if": [
+        "replication lag > 30 s"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Promote the membership database replica in eu-west-2",
+          "uses": [
+            "membership-db-replica-euw2"
+          ]
+        },
+        {
+          "n": 2,
+          "text": "Scale the secondary membership-api deployment to production size",
+          "uses": [
+            "membership-api-euw2"
+          ]
+        },
+        {
+          "n": 3,
+          "text": "Switch global traffic to eu-west-2",
+          "uses": [
+            "traffic-manager-global"
+          ]
+        }
+      ]
+    },
+    "DR-PAY-01": {
+      "service": "payment-service",
+      "updated": "2026-04-02",
+      "scenario": "Primary region lost; fail over to secondary",
+      "abort_if": [
+        "payment authorisation errors > 2%"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Pause payment capture jobs",
+          "uses": [
+            "payment-capture-jobs"
+          ]
+        },
+        {
+          "n": 2,
+          "text": "Promote the payments database replica in eu-west-2",
+          "uses": [
+            "payments-db-replica-euw2"
+          ]
+        },
+        {
+          "n": 3,
+          "text": "Switch payment traffic with dns-failover-legacy",
+          "uses": [
+            "dns-failover-legacy"
+          ]
+        },
+        {
+          "n": 4,
+          "text": "Resume capture jobs and reconcile with the acquirer",
+          "uses": [
+            "payment-capture-jobs"
+          ]
+        }
+      ]
+    },
+    "DR-ORD-01": {
+      "service": "order-service",
+      "updated": "2026-05-12",
+      "scenario": "Primary region lost; fail over to secondary",
+      "abort_if": [
+        "order error rate > 2%"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Promote the orders database replica in eu-west-2",
+          "uses": [
+            "orders-db-replica-euw2"
+          ]
+        },
+        {
+          "n": 2,
+          "text": "Switch global traffic to eu-west-2",
+          "uses": [
+            "traffic-manager-global"
+          ]
+        }
+      ]
+    },
+    "DR-IDP-01": {
+      "service": "identity-provider",
+      "updated": "2025-09-01",
+      "scenario": "Primary region lost; fail over to secondary",
+      "abort_if": [
+        "login error rate > 5%"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Promote the identity store replica in eu-west-2",
+          "uses": [
+            "identity-store-replica-euw2"
+          ]
+        },
+        {
+          "n": 2,
+          "text": "Switch global traffic to eu-west-2",
+          "uses": [
+            "traffic-manager-global"
+          ]
+        }
+      ]
+    },
+    "DR-GW-01": {
+      "service": "api-gateway",
+      "updated": "2025-09-15",
+      "scenario": "Primary region lost; fail over to secondary",
+      "abort_if": [
+        "5xx rate > 5%"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Switch global traffic to the eu-west-2 gateway",
+          "uses": [
+            "traffic-manager-global",
+            "api-gateway-euw2"
+          ]
+        }
+      ]
+    },
+    "DR-PRO-01": {
+      "service": "promotion-engine",
+      "updated": "2025-05-20",
+      "scenario": "Primary region lost; fail over to secondary",
+      "abort_if": [
+        "rule evaluation errors > 1%"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Warm the rule cache in eu-west-2",
+          "uses": [
+            "promo-rule-cache-euw2"
+          ]
+        },
+        {
+          "n": 2,
+          "text": "Switch promotion traffic to eu-west-2",
+          "uses": [
+            "traffic-manager-global"
+          ]
+        }
+      ]
+    },
+    "DR-NOT-01": {
+      "service": "notification-worker",
+      "updated": "2025-03-11",
+      "scenario": "Queue cluster lost",
+      "abort_if": [
+        "queue depth > 500000"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Start consumers against the standby queue cluster",
+          "uses": [
+            "notify-queue-standby"
+          ]
+        },
+        {
+          "n": 2,
+          "text": "Replay undelivered messages from the outbox",
+          "uses": [
+            "notify-outbox"
+          ]
+        }
+      ]
+    },
+    "DR-INV-01": {
+      "service": "inventory-service",
+      "updated": "2026-01-20",
+      "scenario": "Primary database lost",
+      "abort_if": [
+        "stock reservation errors > 1%"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Restore the inventory database from the latest snapshot",
+          "uses": [
+            "backup-vault-eu2"
+          ]
+        },
+        {
+          "n": 2,
+          "text": "Reconcile stock levels with the warehouse feed",
+          "uses": [
+            "warehouse-feed"
+          ]
+        }
+      ]
+    },
+    "DR-SRC-01": {
+      "service": "search-service",
+      "updated": "2025-05-02",
+      "scenario": "Index cluster lost",
+      "abort_if": [
+        "search error rate > 5%"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Create a new index cluster in eu-west-2",
+          "uses": [
+            "search-cluster-euw2"
+          ]
+        },
+        {
+          "n": 2,
+          "text": "Restore the index from search-snapshots-s3",
+          "uses": [
+            "search-snapshots-s3"
+          ]
+        }
+      ]
+    },
+    "DR-RWD-01": {
+      "service": "rewards-catalogue",
+      "updated": "2025-10-10",
+      "scenario": "Primary database lost",
+      "abort_if": [
+        "catalogue error rate > 2%"
+      ],
+      "steps": [
+        {
+          "n": 1,
+          "text": "Restore the catalogue database from the latest snapshot",
+          "uses": [
+            "backup-vault-eu2"
+          ]
+        }
+      ]
+    }
+  }
+}

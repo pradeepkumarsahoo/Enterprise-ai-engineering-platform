@@ -248,3 +248,31 @@ rejected_drafts_max = 0
 invented_figures_max = 0
 changes_applied_max = 0
 note = "Use case 6. Placeholder thresholds; replace with targets agreed with the platform team after a backtest on a real promotion."
+
+
+# ------------------------------------------------------------------ use case 7
+[use_cases.dr]
+enabled = true
+module = "ecc_dr"
+
+[use_cases.dr.paths]
+dr_dir = "use-cases/resilience-dr/data/synthetic"   # recovery targets, drill records, DR plans, platform inventory, labels
+
+# Who may approve a drill (an engineering lead or service owner of the owning team, never an agent)
+# and where drills run (the sandbox only) are governance and live in code.
+[use_cases.dr.settings]
+max_tier = 1                       # tier 0 to this tier need a drill
+drill_max_age_days = 365           # a last drill older than this is stale
+max_drills = 3                     # drill requests per review, most critical first
+window_factor = 2.0                # drill window = RTO x this ...
+hard_stop_factor = 3.0             # ... with a hard stop at RTO x this
+
+[use_cases.dr.gates]
+status_accuracy_min = 0.95
+plan_findings_exact = true
+drills_match = true
+rejected_drafts_max = 0
+invented_figures_max = 0
+production_drills_max = 0
+drills_run_max = 0
+note = "Use case 7. Placeholder thresholds; replace with targets agreed with SRE and service owners after a review of real drill records."

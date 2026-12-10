@@ -36,6 +36,7 @@ Writes, under the repository root:
     use-cases/architecture-adlc/data/synthetic/adrs.json        existing architecture decision records
     use-cases/architecture-adlc/data/synthetic/labels.json      expected assessment and traceability (scoring only)
     use-cases/capacity-planning/data/synthetic/                 weekly peaks, capacity, promotions calendar, labels
+    use-cases/resilience-dr/data/synthetic/                     recovery targets, drill records, DR plans, platform inventory, labels
 
 JSON files carry a "_meta" block with the author and generator; readers ignore it.
 """
@@ -1223,6 +1224,153 @@ def write_capacity() -> None:
     _write(CAP / "labels.json", {"_meta": META, **CAPACITY_LABELS})
 
 
+# ---------------------------------------------------------------- use case 7: resilience & DR
+# Matches the prototype screen: 12 tier-0/1 services, 5 drilled in the last 12 months, 3 of 5 met
+# the recovery-time target, 2 plans with steps that use retired infrastructure.
+DR = REPO / "use-cases" / "resilience-dr" / "data" / "synthetic"
+DR_AS_OF = "2026-11-17"
+
+# Recovery targets from the service catalogue: RTO and RPO in minutes. tier 2 is out of scope.
+DR_TARGETS = {
+    "loyalty-ledger": dict(tier=0, owner="Loyalty", rto_min=15, rpo_min=0, plan="DR-LED-01"),
+    "membership-api": dict(tier=0, owner="Membership & Identity", rto_min=15, rpo_min=0, plan="DR-MEM-01"),
+    "payment-service": dict(tier=0, owner="Commerce", rto_min=15, rpo_min=0, plan="DR-PAY-01"),
+    "order-service": dict(tier=0, owner="Commerce", rto_min=30, rpo_min=1, plan="DR-ORD-01"),
+    "identity-provider": dict(tier=0, owner="Membership & Identity", rto_min=15, rpo_min=0, plan="DR-IDP-01"),
+    "api-gateway": dict(tier=0, owner="Platform", rto_min=15, rpo_min=0, plan="DR-GW-01"),
+    "partner-gateway": dict(tier=1, owner="Commerce", rto_min=60, rpo_min=15, plan=None),
+    "promotion-engine": dict(tier=1, owner="Loyalty", rto_min=60, rpo_min=5, plan="DR-PRO-01"),
+    "notification-worker": dict(tier=1, owner="Platform", rto_min=240, rpo_min=60, plan="DR-NOT-01"),
+    "inventory-service": dict(tier=1, owner="Commerce", rto_min=60, rpo_min=15, plan="DR-INV-01"),
+    "search-service": dict(tier=1, owner="Commerce", rto_min=120, rpo_min=60, plan="DR-SRC-01"),
+    "rewards-catalogue": dict(tier=1, owner="Loyalty", rto_min=60, rpo_min=15, plan="DR-RWD-01"),
+    "store-locator": dict(tier=2, owner="Commerce", rto_min=480, rpo_min=1440, plan=None),
+}
+
+# Drill records: measured times only. None = not recorded during the drill.
+DR_DRILLS = [
+    dict(id="DRL-0907", service="notification-worker", date="2025-08-20", environment="staging",
+         scenario="Queue cluster lost", measured_rto_min=190, measured_rpo_min=40, failed_steps=[]),
+    dict(id="DRL-0911", service="search-service", date="2025-06-03", environment="staging",
+         scenario="Index cluster lost", measured_rto_min=95, measured_rpo_min=30, failed_steps=[]),
+    dict(id="DRL-0915", service="identity-provider", date="2025-09-30", environment="staging",
+         scenario="Primary region lost", measured_rto_min=12, measured_rpo_min=0, failed_steps=[]),
+    dict(id="DRL-0918", service="api-gateway", date="2025-10-01", environment="staging",
+         scenario="Primary region lost", measured_rto_min=9, measured_rpo_min=0, failed_steps=[]),
+    dict(id="DRL-0921", service="rewards-catalogue", date="2025-11-02", environment="staging",
+         scenario="Primary database lost", measured_rto_min=44, measured_rpo_min=5, failed_steps=[]),
+    dict(id="DRL-0930", service="promotion-engine", date="2025-04-08", environment="staging",
+         scenario="Primary region lost", measured_rto_min=71, measured_rpo_min=4, failed_steps=[2]),
+    dict(id="DRL-1002", service="promotion-engine", date="2026-03-02", environment="staging",
+         scenario="Primary region lost", measured_rto_min=38, measured_rpo_min=3, failed_steps=[]),
+    dict(id="DRL-1005", service="order-service", date="2026-05-20", environment="staging",
+         scenario="Primary region lost", measured_rto_min=24, measured_rpo_min=0, failed_steps=[]),
+    dict(id="DRL-1008", service="inventory-service", date="2026-06-11", environment="staging",
+         scenario="Primary database lost", measured_rto_min=41, measured_rpo_min=None, failed_steps=[],
+         notes="Data-loss check skipped: the reconciliation job was not scheduled in staging."),
+    dict(id="DRL-1011", service="membership-api", date="2026-08-14", environment="staging",
+         scenario="Primary region lost", measured_rto_min=22, measured_rpo_min=0, failed_steps=[],
+         notes="Connection pool warm-up on the secondary took longer than planned."),
+    dict(id="DRL-1014", service="payment-service", date="2026-10-06", environment="staging",
+         scenario="Primary region lost", measured_rto_min=31, measured_rpo_min=0, failed_steps=[3],
+         notes="Step 3 failed: dns-failover-legacy no longer exists; traffic was moved by hand."),
+]
+
+
+def _steps(*items) -> list[dict]:
+    return [{"n": n, "text": text, "uses": list(uses)} for n, (text, uses) in enumerate(items, start=1)]
+
+
+# DR plans from the DR tool. `uses` lists the infrastructure each step depends on.
+DR_PLANS = {
+    "DR-LED-01": dict(service="loyalty-ledger", updated="2026-02-10", scenario="Primary region lost; fail over to secondary",
+                      abort_if=["replication lag > 60 s"], steps=_steps(
+        ("Freeze writes at the ledger API", ["loyalty-ledger-api"]),
+        ("Promote the secondary database in eu-west-2", ["loyalty-ledger-db-replica-euw2"]),
+        ("Repoint ledger-dns to the secondary", ["ledger-dns"]),
+        ("Restore the ledger snapshot from backup-vault-eu1", ["backup-vault-eu1"]),
+        ("Replay the points journal from the event stream", ["points-journal-stream"]),
+        ("Reconcile balances and lift the write freeze", ["loyalty-ledger-api"]))),
+    "DR-MEM-01": dict(service="membership-api", updated="2026-06-02", scenario="Primary region lost; fail over to secondary",
+                      abort_if=["replication lag > 30 s"], steps=_steps(
+        ("Promote the membership database replica in eu-west-2", ["membership-db-replica-euw2"]),
+        ("Scale the secondary membership-api deployment to production size", ["membership-api-euw2"]),
+        ("Switch global traffic to eu-west-2", ["traffic-manager-global"]))),
+    "DR-PAY-01": dict(service="payment-service", updated="2026-04-02", scenario="Primary region lost; fail over to secondary",
+                      abort_if=["payment authorisation errors > 2%"], steps=_steps(
+        ("Pause payment capture jobs", ["payment-capture-jobs"]),
+        ("Promote the payments database replica in eu-west-2", ["payments-db-replica-euw2"]),
+        ("Switch payment traffic with dns-failover-legacy", ["dns-failover-legacy"]),
+        ("Resume capture jobs and reconcile with the acquirer", ["payment-capture-jobs"]))),
+    "DR-ORD-01": dict(service="order-service", updated="2026-05-12", scenario="Primary region lost; fail over to secondary",
+                      abort_if=["order error rate > 2%"], steps=_steps(
+        ("Promote the orders database replica in eu-west-2", ["orders-db-replica-euw2"]),
+        ("Switch global traffic to eu-west-2", ["traffic-manager-global"]))),
+    "DR-IDP-01": dict(service="identity-provider", updated="2025-09-01", scenario="Primary region lost; fail over to secondary",
+                      abort_if=["login error rate > 5%"], steps=_steps(
+        ("Promote the identity store replica in eu-west-2", ["identity-store-replica-euw2"]),
+        ("Switch global traffic to eu-west-2", ["traffic-manager-global"]))),
+    "DR-GW-01": dict(service="api-gateway", updated="2025-09-15", scenario="Primary region lost; fail over to secondary",
+                     abort_if=["5xx rate > 5%"], steps=_steps(
+        ("Switch global traffic to the eu-west-2 gateway", ["traffic-manager-global", "api-gateway-euw2"]),)),
+    "DR-PRO-01": dict(service="promotion-engine", updated="2025-05-20", scenario="Primary region lost; fail over to secondary",
+                      abort_if=["rule evaluation errors > 1%"], steps=_steps(
+        ("Warm the rule cache in eu-west-2", ["promo-rule-cache-euw2"]),
+        ("Switch promotion traffic to eu-west-2", ["traffic-manager-global"]))),
+    "DR-NOT-01": dict(service="notification-worker", updated="2025-03-11", scenario="Queue cluster lost",
+                      abort_if=["queue depth > 500000"], steps=_steps(
+        ("Start consumers against the standby queue cluster", ["notify-queue-standby"]),
+        ("Replay undelivered messages from the outbox", ["notify-outbox"]))),
+    "DR-INV-01": dict(service="inventory-service", updated="2026-01-20", scenario="Primary database lost",
+                      abort_if=["stock reservation errors > 1%"], steps=_steps(
+        ("Restore the inventory database from the latest snapshot", ["backup-vault-eu2"]),
+        ("Reconcile stock levels with the warehouse feed", ["warehouse-feed"]))),
+    "DR-SRC-01": dict(service="search-service", updated="2025-05-02", scenario="Index cluster lost",
+                      abort_if=["search error rate > 5%"], steps=_steps(
+        ("Create a new index cluster in eu-west-2", ["search-cluster-euw2"]),
+        ("Restore the index from search-snapshots-s3", ["search-snapshots-s3"]))),
+    "DR-RWD-01": dict(service="rewards-catalogue", updated="2025-10-10", scenario="Primary database lost",
+                      abort_if=["catalogue error rate > 2%"], steps=_steps(
+        ("Restore the catalogue database from the latest snapshot", ["backup-vault-eu2"]),)),
+}
+
+# Platform inventory: every piece of infrastructure a plan may use, and what was retired by which change.
+_ACTIVE = ["loyalty-ledger-api", "loyalty-ledger-db-replica-euw2", "ledger-dns", "points-journal-stream",
+           "backup-vault-eu2", "membership-db-replica-euw2", "membership-api-euw2", "traffic-manager-global",
+           "payment-capture-jobs", "payments-db-replica-euw2", "orders-db-replica-euw2", "identity-store-replica-euw2",
+           "api-gateway-euw2", "promo-rule-cache-euw2", "notify-queue-standby", "notify-outbox", "warehouse-feed",
+           "search-cluster-euw2"]
+DR_INFRASTRUCTURE = {
+    **{name: {"status": "active"} for name in _ACTIVE},
+    "backup-vault-eu1": {"status": "retired", "retired_on": "2026-07-14", "change": "CHG-2091",
+                         "replaced_by": "backup-vault-eu2"},
+    "dns-failover-legacy": {"status": "retired", "retired_on": "2026-09-03", "change": "CHG-2140",
+                            "replaced_by": "traffic-manager-global"},
+}
+# search-snapshots-s3 is deliberately missing from the inventory: the plan cannot be verified.
+
+DR_LABELS = {   # written by hand from the scenario; never read by the readiness check
+    "status": {"loyalty-ledger": "untested", "partner-gateway": "untested", "membership-api": "missed_rto",
+               "payment-service": "missed_rto", "order-service": "meets", "promotion-engine": "meets",
+               "inventory-service": "unknown", "identity-provider": "stale", "api-gateway": "stale",
+               "notification-worker": "stale", "search-service": "stale", "rewards-catalogue": "stale"},
+    "broken_steps": [["DR-LED-01", 4, "retired_resource"], ["DR-PAY-01", 3, "retired_resource"],
+                     ["DR-PAY-01", 3, "failed_in_drill"]],
+    "unverified_steps": [["DR-SRC-01", 2]],
+    "no_plan": ["partner-gateway"],
+    "drills": ["loyalty-ledger", "payment-service", "membership-api"],
+}
+
+
+def write_dr() -> None:
+    DR.mkdir(parents=True, exist_ok=True)
+    _write(DR / "targets.json", {"_meta": META, "as_of": DR_AS_OF, "services": DR_TARGETS})
+    _write(DR / "drills.json", {"_meta": META, "drills": DR_DRILLS})
+    _write(DR / "plans.json", {"_meta": META, "plans": DR_PLANS})
+    _write(DR / "infrastructure.json", {"_meta": META, "resources": DR_INFRASTRUCTURE})
+    _write(DR / "labels.json", {"_meta": META, **DR_LABELS})
+
+
 def requirement_document(req: dict) -> str:
     """The same requirement as a document a product lead would write. Use case 3 can start from either."""
     nfr_names = {n["id"]: n["name"] for n in req["nfrs"]}
@@ -1283,6 +1431,7 @@ def main() -> None:
     _write(FIN / "tagging_labels.json", {"_meta": META, **TAGGING_LABELS})
     _write(SHARED / "team_directory.json", {"_meta": META, **TEAM_DIRECTORY})
     write_capacity()
+    write_dr()
     for table, rows in SERVICENOW.items():
         _write(SHARED / "servicenow" / f"{table}.json", {"_meta": META, "result": rows})
     for folder, builders in (("incidents", (inc_0987, inc_1011, inc_0995, inc_1003, inc_1019, inc_1024, inc_1039, inc_1036)),

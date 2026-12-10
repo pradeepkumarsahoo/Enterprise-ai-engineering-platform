@@ -17,7 +17,7 @@ a governed AI layer for the software lifecycle and production operations.
 > Independently developed reference concept. All data shown is synthetic, and the prototype uses a
 > deterministic mock AI provider. Nothing here is a production outcome.
 
-**Code:** six use cases are implemented, one folder each under [`use-cases/`](use-cases/), on a
+**Code:** seven use cases are implemented, one folder each under [`use-cases/`](use-cases/), on a
 shared [`core/`](core/), configured by [`config/product.toml`](config/product.toml).
 1. **Incident investigation:** on past incidents first, then alongside on-call engineers.
 2. **Knowledge & runbooks:** stale runbooks, repeat incidents and drafted fixes.
@@ -32,6 +32,9 @@ shared [`core/`](core/), configured by [`config/product.toml`](config/product.to
    customisable dashboard shows the cost of each team.
 6. **Capacity planning:** the next promotion's peak forecast from weekly peaks and the promotions
    calendar, headroom and first constraint per service, and sized scaling proposals for the platform team.
+7. **Resilience & DR:** recovery targets compared with measured drills, DR plan steps checked against
+   the platform inventory and past drills, and sandbox drill requests with the plan corrected, for
+   the owning team to approve.
 
 See [section 5](#5-implementation) for what is built and
 [section 6](#6-decisions-and-trade-offs-made-during-development) for the decisions behind it.
@@ -361,6 +364,16 @@ a corrected sandbox drill that runs through Chaos engineering.
 
 ![Resilience and DR](docs/stakeholder/screenshots/13-resilience-dr.png)
 
+### Resilience & DR — working code
+Not the prototype: the page written by use case 7 ([section 5.7](#57-use-case-7--resilience--dr))
+from the synthetic drill records. 5 of 12 tier-0 and tier-1 services were drilled in the last year.
+`loyalty-ledger` and `partner-gateway` were never drilled, and `inventory-service` is "not
+established" because its drill recorded no data loss. Two plans have steps that use retired
+infrastructure. The first drill request runs in the sandbox with step 4 corrected to
+`backup-vault-eu2`.
+
+![Use case 7: disaster recovery readiness](docs/stakeholder/screenshots/23-dr-readiness.png)
+
 ### API contracts
 A rename in the `PointsAccrued` event is caught before release. Four consumers are affected; one
 would break silently and one has unknown usage. The agent drafts a migration plan and the notices
@@ -393,7 +406,7 @@ an onboarding pack and a practice incident.
 ## 5. Implementation
 
 Code: [`core/`](core/) + one package per use case in [`use-cases/`](use-cases/) · Python 3.11+ ·
-standard library only · 204 automated tests · each package builds as an installable wheel. Six use
+standard library only · 226 automated tests · each package builds as an installable wheel. Seven use
 cases are implemented, in priority order:
 
 | # | Use case | Status | What it proves |
@@ -404,8 +417,9 @@ cases are implemented, in priority order:
 | 4 | Change risk | Implemented | Risky changes are caught before release, with every point of the score traceable and a two-person gate the agent cannot bypass |
 | 5 | FinOps | Implemented | Cost anomalies are flagged with a likely cause while they can still be stopped, and savings are estimated by formula and then measured from the bill, never mixed |
 | 6 | Capacity planning | Implemented | The next peak is forecast in code from history and the promotions calendar; missing data shows as unknown, not safe |
+| 7 | Resilience & DR | Implemented | Recovery readiness comes from measured drills, never from plans on paper; broken plan steps are found before a real recovery, and drills run in the sandbox only |
 
-All six share the same building blocks: read-only sources, evidence numbered in code, a deterministic
+All seven share the same building blocks: read-only sources, evidence numbered in code, a deterministic
 first pass, one structured model call with no tools, validation in code, policy-set approvals, an
 append-only audit log and an evaluation against held-out labels.
 
@@ -880,7 +894,66 @@ page [`capacity-plan-PROMO-1206.html`](use-cases/capacity-planning/reports/capac
 
 ![Use case 6: capacity plan](docs/stakeholder/screenshots/22-capacity-plan.png)
 
-### 5.7 Code structure and configuration
+### 5.7 Use case 7 — Resilience & DR
+
+**Why seventh.** Capacity planning asks whether a service survives the next peak. DR readiness asks
+whether it recovers from losing a region. Both are Operate use cases that look ahead. It needs
+recovery targets, drill records, DR plans and the platform inventory, all read-only. Every status
+and drill setting is decided in code, so the agent only explains.
+
+```mermaid
+flowchart LR
+    A[Read-only sources<br/>RTO and RPO targets<br/>drill records · DR plans<br/>inventory + retiring changes] --> B[Status in code<br/>untested · stale · missed RTO/RPO<br/>not established · meets]
+    A --> C[Plan checks in code<br/>retired resource · failed in drill<br/>unknown resource]
+    B --> D[Drill requests in code<br/>sandbox only · window from RTO<br/>retired steps corrected]
+    C --> D
+    D --> E[Model: summary, unknowns,<br/>drill rationale only]
+    E --> F[Validation in code<br/>no invented figures<br/>no production drills]
+    F --> G[Owning team approves<br/>Chaos engineering runs it]
+    G --> H[(Audit log)]
+```
+
+1. **Read.** RTO and RPO targets and tier from the service catalogue, drill records with measured
+   recovery time and data loss, DR plans with the infrastructure each step uses, and the platform
+   inventory with the change that retired each resource.
+2. **Status (code).** The most recent drill decides the status. A service that was never drilled is
+   **untested**, and one whose last drill is over 365 days old is **stale**. A drill over its target
+   is **missed RTO** or **missed RPO**. A drill that did not record a measurement is **not
+   established**, never met.
+3. **Check plans (code).** A step that uses retired infrastructure is broken, and the replacement is
+   named from the inventory. A step that failed in the last drill, in a plan not updated since, is
+   broken. A step that uses something the inventory does not list is unverified.
+4. **Request drills (code).** At most 3 drills per review, ranked by tier, status and broken plan.
+   Each runs in the sandbox for 2× the RTO, with a hard stop at 3×, and aborts on the plan's
+   conditions or the kill switch. Steps that use retired infrastructure are corrected. A service
+   with no plan is blocked.
+5. **Explain (model) and validate (code).** The model writes a summary, adds unknowns and explains
+   each drill. Validation rejects any figure not in the evidence, a drill the code did not propose,
+   or text that asks for a drill in production.
+6. **Approve (code, governance).** Only an active engineering lead or service owner of the owning
+   team may decide. The team directory says who that is. An agent never can, and a drill outside
+   the sandbox can never be approved. A new review gets a new review ID and needs new decisions.
+
+**Result (mock provider):** on 2026-11-17, **5 of 12** tier-0 and tier-1 services were drilled in
+the last year, and **3 of 5** met the recovery-time target. `membership-api` recovered in 22 min
+and `payment-service` in 31 min, both against an RTO of 15 min. `loyalty-ledger` and
+`partner-gateway` were never drilled, and five services are stale. `inventory-service` is not
+established, because its drill skipped the data-loss check.
+
+Two plans would fail in a real recovery. `DR-LED-01` step 4 restores from `backup-vault-eu1`,
+which CHG-2091 retired in July. `DR-PAY-01` step 3 uses `dns-failover-legacy`, which was retired
+by CHG-2140; that step also failed in the October drill. Drill requests go to `loyalty-ledger`,
+`payment-service` and `membership-api`, each 30 min with a hard stop at 45 min.
+`partner-gateway` is blocked because it has no DR plan. All 12 statuses, every plan finding and
+the drill list match the labels.
+
+Reports: [`dr-readiness-2026-11-17.md`](use-cases/resilience-dr/reports/dr-readiness-2026-11-17.md) ·
+page [`dr-readiness-2026-11-17.html`](use-cases/resilience-dr/reports/dr-readiness-2026-11-17.html) ·
+[`dr-evaluation-mock.md`](use-cases/resilience-dr/reports/dr-evaluation-mock.md).
+
+![Use case 7: disaster recovery readiness](docs/stakeholder/screenshots/23-dr-readiness.png)
+
+### 5.8 Code structure and configuration
 
 The code is one platform core plus one folder per use case. Details, and how to add a use case:
 [`core/README.md`](core/README.md).
@@ -898,6 +971,7 @@ use-cases/
   change-risk/               ecc-change        (same layout)
   finops/                    ecc-finops        (same layout)
   capacity-planning/         ecc-capacity      (same layout)
+  resilience-dr/             ecc-dr            (same layout)
 shared-data/                 data read by more than one use case (runbooks, service catalogue, team directory, ServiceNow fixtures)
 scripts/                     synthetic data generator, README screenshots
 ```
@@ -916,7 +990,7 @@ scripts/                     synthetic data generator, README screenshots
   installed is reported by `ecc config validate`, never silently replaced by a default. Approval
   and risk rules stay in code, because they are governance.
 
-### 5.8 What is built, and what is not yet
+### 5.9 What is built, and what is not yet
 
 | Area | Built | Not yet |
 |------|-------|---------|
@@ -926,18 +1000,19 @@ scripts/                     synthetic data generator, README screenshots
 | Use case 3 | Requirement document intake with quote and figure checks, option-by-NFR assessment, ranking, ADR conflicts, open questions, drafted ADR and stories with validation, NFR traceability, Mermaid container diagram, proposal pack as Markdown and an HTML page, approver feedback, evaluation | Reading Word or PDF directly (export to Markdown first), diagrams for options other than the preferred one, cost estimates (left to Licensing & TCO), writing approved ADRs and stories to the repository or Jira (deliberately not built) |
 | Use case 4 | 11 risk factors with evidence, configurable weights and bands, similar past changes without look-ahead, drafted conditions with validation, two-person release gate tied to the assessment, Markdown and HTML report, backtest | Real Git host and CI adapters, load-test and runtime signals (the backtest's miss), a pipeline check that reads the gate |
 | Use case 5 | Tagging agent over the whole inventory (inventory, AWS tagging API and Azure Resource Graph shapes) proposing fixes with scored confidence, owning-team approval, a tagging plan never run here; a customisable cost-by-team dashboard (views, basis, filters, shared-cost split, budgets, CSV, copy as configuration); cost export adapters for FOCUS, AWS CUR 2.0 and Azure cost details (format detected), billed and amortised cost kept apart, allocation by tag and catalogue, spend by team with run-rate forecast, z-score anomalies with floors, daily step-change alerts, likely cause with points-based confidence, reservations and savings plans (utilisation, expiry), 6 recommendation rules with formulas, savings register, decisions checked against the team directory, realised savings measured from the bill, drafted explanations and notes with validation, Markdown and HTML report with chart, evaluation | Reading the export from the cloud's storage bucket (files only today), a real metrics adapter, Azure billed cost (the amortised export has none; it needs the actual-cost export too), currencies other than USD, a breakdown below the resource (e.g. log volume per service), savings plan exchange and sharing across accounts |
+| Use case 7 | Status from the latest measured drill with an explicit "not established", plan steps checked against the inventory (retired, unknown) and past drills (failed, not updated), ranked sandbox drill requests with windows from the RTO and retired steps corrected, drafted explanation with validation (no invented figures, no production drills), owning-team approval from the team directory, review ID binding decisions to one review, Markdown and HTML report, evaluation | A real DR tool and drill-record adapter, reading plans written as free text, handing approved drills to the Chaos engineering module, writing corrected steps back to the plan (deliberately not built), RTO estimates for services never drilled |
 | Use case 6 | Trend and uplift forecast scaled by region share, headroom bands with an explicit unknown, scaling and rightsizing proposals with cost and apply-by date, drafted explanation with validation, platform-lead approval from the team directory, plan ID binding decisions to one forecast, Markdown and HTML report with chart, evaluation | A real metrics adapter, intraday peaks (the time each constraint is hit), partner traffic forecasts, a backtest on a past promotion, handing approved proposals to the platform pipeline |
 | Platform | Core package, plugin contract, one `ecc` CLI, product configuration with strict validation and environment overrides, a package per use case | Per-environment configuration files, secrets from a vault, a service deployment |
-| Model | Mock (default) and one Claude Opus 5.5 client in core, used by every use case; request shape tested offline | A paid run with Claude. Commands are ready: `ecc incident replay --provider claude`, `ecc knowledge evaluate --provider claude`, `ecc architecture evaluate --provider claude`, `ecc change assess --provider claude`, `ecc finops analyse --provider claude`, `ecc capacity forecast --provider claude` |
-| Governance | Policy-set risk and approval (release gate, FinOps team decisions, platform-lead approval of scaling, all in code), append-only audit, secret redaction, injection flagging | Approval workflow and UI from the prototype; tamper-evident audit storage |
-| Quality | 204 tests (40 core, 27 + 13 + 35 + 17 + 55 + 17 per use case), compile check, a test that use cases never import each other and that covers every package folder, the first four packages built and installed in a clean virtualenv | CI pipeline; wheel builds of `ecc-finops` and `ecc-capacity` (the local Python lacks the `wheel` package) |
+| Model | Mock (default) and one Claude Opus 5.5 client in core, used by every use case; request shape tested offline | A paid run with Claude. Commands are ready: `ecc incident replay --provider claude`, `ecc knowledge evaluate --provider claude`, `ecc architecture evaluate --provider claude`, `ecc change assess --provider claude`, `ecc finops analyse --provider claude`, `ecc capacity forecast --provider claude`, `ecc dr check --provider claude` |
+| Governance | Policy-set risk and approval (release gate, FinOps team decisions, platform-lead approval of scaling, owning-team approval of sandbox-only drills, all in code), append-only audit, secret redaction, injection flagging | Approval workflow and UI from the prototype; tamper-evident audit storage |
+| Quality | 226 tests (40 core, 27 + 13 + 35 + 17 + 55 + 17 + 22 per use case), compile check, a test that use cases never import each other and that covers every package folder, the first four packages built and installed in a clean virtualenv | CI pipeline; wheel builds of `ecc-finops`, `ecc-capacity` and `ecc-dr` (the local Python lacks the `wheel` package) |
 
-### 5.9 Build, test and run
+### 5.10 Build, test and run
 
 Python 3.11 or newer; nothing to install for the mock provider. Run from the repository root.
 
 ```bash
-python -m pytest                                   # 204 tests across core and the six use cases, no network
+python -m pytest                                   # 226 tests across core and the seven use cases, no network
 python ecc.py use-cases                            # what is enabled
 python ecc.py config validate                      # check config/product.toml and every data path
 
@@ -987,9 +1062,15 @@ python ecc.py capacity decide PROP-loyalty-ledger --by noor.lead --note "Replica
 python ecc.py capacity status
 python ecc.py capacity evaluate
 
+# Use case 7: resilience & DR
+python ecc.py dr check                             # readiness, broken plan steps, drill requests -> runs/dr/report.html
+python ecc.py dr decide DRILL-loyalty-ledger --by lee.lead --note "Thursday 07:00 UTC"   # Loyalty lead or service owner
+python ecc.py dr status
+python ecc.py dr evaluate
+
 # Install as packages (optional): then `ecc ...` replaces `python ecc.py ...`
 pip install -e core -e use-cases/incident-investigation -e use-cases/knowledge-runbooks -e use-cases/architecture-adlc -e use-cases/change-risk -e use-cases/finops \
-            -e use-cases/capacity-planning
+            -e use-cases/capacity-planning -e use-cases/resilience-dr
 
 # With Claude (costs money; needs ANTHROPIC_API_KEY or an `ant auth login` profile)
 pip install -e "core[claude]"
@@ -999,6 +1080,7 @@ python ecc.py architecture evaluate --provider claude
 python ecc.py change assess --provider claude
 python ecc.py finops analyse --provider claude
 python ecc.py capacity forecast --provider claude
+python ecc.py dr check --provider claude
 ```
 
 ---
@@ -1127,7 +1209,18 @@ python ecc.py capacity forecast --provider claude
 | Who may approve | An active engineering lead of the Platform team, from the team directory, in code | Any service owner | The platform team runs the scaling pipeline; approval rules are governance |
 | Approvals and new forecasts | Tied to a plan ID computed from the forecast | Per proposal ID | An approval must refer to the numbers that were reviewed |
 
-### 6.8 Decisions made while building
+### 6.8 Use case 7 — Resilience & DR
+
+| Decision | Chosen | Alternative considered | Why |
+|----------|--------|------------------------|-----|
+| Source of "compliant" | Only a measured drill; a plan never run is untested, a missing measurement is not established | Treat a reviewed plan as compliant | A plan on paper is exactly the gap this use case exists to close |
+| Which drill counts | The most recent one | The best result in the window | A newer drill reflects the system as it is; an older pass hides a regression |
+| Retired infrastructure in a plan | Corrected in code in the drill request, from the inventory's replacement; the plan itself is left to its owner | Let the model rewrite the step | The replacement is a fact in the inventory, and the plan owner, not the agent, edits the plan |
+| Where drills run | Sandbox only, enforced when drafting and again when approving | A per-drill environment choice | A recovery test that can take production down is an incident, not a test; governance lives in code |
+| Who may approve | An active engineering lead or service owner of the owning team | SRE alone, or the Platform team | The drill uses the owning team's sandbox and on-call time; SRE runs it through Chaos engineering |
+| How many drills | At most 3 per review, most critical first (tier, then status) | Every service that is due | Teams can run a few drills a month; a long list is ignored |
+
+### 6.9 Decisions made while building
 
 | Situation | Decision | Why |
 |-----------|----------|-----|
@@ -1157,6 +1250,9 @@ python ecc.py capacity forecast --provider claude
 | Capacity needed a line chart with a limit line, which the other Operate modules will need too | One small inline-SVG chart in core (`charts.py`) | Use cases never import each other; shared code belongs in core |
 | The first render clipped the y-axis labels ("000 rps") and the "forecast" label | Compact ticks (1k), labels near the right edge anchored to the left, the limit label moved left | Found by looking at the rendered pages, not the SVG text |
 | Mock results for use case 6 are perfect | Stated in every evaluation report | The synthetic data and labels were written together; the scores prove the plumbing, not accuracy |
+| DR validation rejected the mock's summary: "7 of 12 services have no drill" stated a total no evidence record held | The code-written readiness record now states the untested-or-stale total | The check was right, as in the FinOps and capacity cases. Found on the first run |
+| A test found decisions shown as "rejectd by sam.owner" (the past tense was built as decision + "d") | DR uses an explicit approved/rejected map | Found by a test. Capacity planning has the same wording bug and still needs the same fix |
+| The DR scenario needed 12 tier-0 and tier-1 services; the shared catalogue has 6 | Recovery targets live in DR's own data, as an extract of the catalogue | Changing the shared catalogue would touch the change-risk and FinOps data for no gain |
 
 ---
 

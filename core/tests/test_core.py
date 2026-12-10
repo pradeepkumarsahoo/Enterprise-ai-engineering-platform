@@ -103,7 +103,7 @@ def _copy_config(tmp_path, edit=None) -> Path:
 def test_product_config_loads_and_every_use_case_validates():
     config = load_config(CONFIG)
     assert config.provider == "mock" and config.model.model == "claude-opus-5-5"
-    keys = ["incident", "knowledge", "architecture", "change", "finops", "capacity"]
+    keys = ["incident", "knowledge", "architecture", "change", "finops", "capacity", "dr"]
     assert [u.key for u in config.enabled()] == keys
     contexts = load_enabled(config, check_paths=True)            # every configured path exists
     assert {c.use_case.key for c in contexts} == set(keys)
@@ -189,7 +189,7 @@ def test_use_cases_do_not_import_each_other():
     """Each use case depends on ecc_core only."""
     packages = {"ecc_incident": "incident-investigation", "ecc_knowledge": "knowledge-runbooks",
                 "ecc_architecture": "architecture-adlc", "ecc_change": "change-risk", "ecc_finops": "finops",
-                "ecc_capacity": "capacity-planning"}
+                "ecc_capacity": "capacity-planning", "ecc_dr": "resilience-dr"}
     assert {p.parent.name for p in (REPO / "use-cases").glob("*/src")} == set(packages.values())
     for pkg, folder in packages.items():
         for f in (REPO / "use-cases" / folder / "src" / pkg).rglob("*.py"):

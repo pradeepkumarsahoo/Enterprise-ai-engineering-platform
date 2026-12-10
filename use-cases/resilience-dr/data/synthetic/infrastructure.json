@@ -1,0 +1,75 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "resources": {
+    "loyalty-ledger-api": {
+      "status": "active"
+    },
+    "loyalty-ledger-db-replica-euw2": {
+      "status": "active"
+    },
+    "ledger-dns": {
+      "status": "active"
+    },
+    "points-journal-stream": {
+      "status": "active"
+    },
+    "backup-vault-eu2": {
+      "status": "active"
+    },
+    "membership-db-replica-euw2": {
+      "status": "active"
+    },
+    "membership-api-euw2": {
+      "status": "active"
+    },
+    "traffic-manager-global": {
+      "status": "active"
+    },
+    "payment-capture-jobs": {
+      "status": "active"
+    },
+    "payments-db-replica-euw2": {
+      "status": "active"
+    },
+    "orders-db-replica-euw2": {
+      "status": "active"
+    },
+    "identity-store-replica-euw2": {
+      "status": "active"
+    },
+    "api-gateway-euw2": {
+      "status": "active"
+    },
+    "promo-rule-cache-euw2": {
+      "status": "active"
+    },
+    "notify-queue-standby": {
+      "status": "active"
+    },
+    "notify-outbox": {
+      "status": "active"
+    },
+    "warehouse-feed": {
+      "status": "active"
+    },
+    "search-cluster-euw2": {
+      "status": "active"
+    },
+    "backup-vault-eu1": {
+      "status": "retired",
+      "retired_on": "2026-07-14",
+      "change": "CHG-2091",
+      "replaced_by": "backup-vault-eu2"
+    },
+    "dns-failover-legacy": {
+      "status": "retired",
+      "retired_on": "2026-09-03",
+      "change": "CHG-2140",
+      "replaced_by": "traffic-manager-global"
+    }
+  }
+}

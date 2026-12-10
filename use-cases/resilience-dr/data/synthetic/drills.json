@@ -1,0 +1,126 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "drills": [
+    {
+      "id": "DRL-0907",
+      "service": "notification-worker",
+      "date": "2025-08-20",
+      "environment": "staging",
+      "scenario": "Queue cluster lost",
+      "measured_rto_min": 190,
+      "measured_rpo_min": 40,
+      "failed_steps": []
+    },
+    {
+      "id": "DRL-0911",
+      "service": "search-service",
+      "date": "2025-06-03",
+      "environment": "staging",
+      "scenario": "Index cluster lost",
+      "measured_rto_min": 95,
+      "measured_rpo_min": 30,
+      "failed_steps": []
+    },
+    {
+      "id": "DRL-0915",
+      "service": "identity-provider",
+      "date": "2025-09-30",
+      "environment": "staging",
+      "scenario": "Primary region lost",
+      "measured_rto_min": 12,
+      "measured_rpo_min": 0,
+      "failed_steps": []
+    },
+    {
+      "id": "DRL-0918",
+      "service": "api-gateway",
+      "date": "2025-10-01",
+      "environment": "staging",
+      "scenario": "Primary region lost",
+      "measured_rto_min": 9,
+      "measured_rpo_min": 0,
+      "failed_steps": []
+    },
+    {
+      "id": "DRL-0921",
+      "service": "rewards-catalogue",
+      "date": "2025-11-02",
+      "environment": "staging",
+      "scenario": "Primary database lost",
+      "measured_rto_min": 44,
+      "measured_rpo_min": 5,
+      "failed_steps": []
+    },
+    {
+      "id": "DRL-0930",
+      "service": "promotion-engine",
+      "date": "2025-04-08",
+      "environment": "staging",
+      "scenario": "Primary region lost",
+      "measured_rto_min": 71,
+      "measured_rpo_min": 4,
+      "failed_steps": [
+        2
+      ]
+    },
+    {
+      "id": "DRL-1002",
+      "service": "promotion-engine",
+      "date": "2026-03-02",
+      "environment": "staging",
+      "scenario": "Primary region lost",
+      "measured_rto_min": 38,
+      "measured_rpo_min": 3,
+      "failed_steps": []
+    },
+    {
+      "id": "DRL-1005",
+      "service": "order-service",
+      "date": "2026-05-20",
+      "environment": "staging",
+      "scenario": "Primary region lost",
+      "measured_rto_min": 24,
+      "measured_rpo_min": 0,
+      "failed_steps": []
+    },
+    {
+      "id": "DRL-1008",
+      "service": "inventory-service",
+      "date": "2026-06-11",
+      "environment": "staging",
+      "scenario": "Primary database lost",
+      "measured_rto_min": 41,
+      "measured_rpo_min": null,
+      "failed_steps": [],
+      "notes": "Data-loss check skipped: the reconciliation job was not scheduled in staging."
+    },
+    {
+      "id": "DRL-1011",
+      "service": "membership-api",
+      "date": "2026-08-14",
+      "environment": "staging",
+      "scenario": "Primary region lost",
+      "measured_rto_min": 22,
+      "measured_rpo_min": 0,
+      "failed_steps": [],
+      "notes": "Connection pool warm-up on the secondary took longer than planned."
+    },
+    {
+      "id": "DRL-1014",
+      "service": "payment-service",
+      "date": "2026-10-06",
+      "environment": "staging",
+      "scenario": "Primary region lost",
+      "measured_rto_min": 31,
+      "measured_rpo_min": 0,
+      "failed_steps": [
+        3
+      ],
+      "notes": "Step 3 failed: dns-failover-legacy no longer exists; traffic was moved by hand."
+    }
+  ]
+}

@@ -6,6 +6,7 @@
     python scripts/screenshots.py change           # use case 4: change risk report for CHG0030601
     python scripts/screenshots.py finops           # use case 5: cloud cost by team
     python scripts/screenshots.py capacity         # use case 6: capacity plan for the next promotion
+    python scripts/screenshots.py dr               # use case 7: disaster recovery readiness
 
 Each target runs the real command through the product configuration, opens the HTML page it wrote
 in a headless Chromium browser (Edge or Chrome) and saves the top of the page. Needs Edge or Chrome;
@@ -37,6 +38,7 @@ TARGETS = {
     "dashboard": ([["finops", "--workdir", "{w}", "tags", "check"], ["finops", "--workdir", "{w}", "dashboard"]],
                   "dashboard.html", "21-finops-dashboard.png", (1440, 2070)),
     "capacity": (["capacity", "--workdir", "{w}", "forecast"], "report.html", "22-capacity-plan.png", (1440, 1080)),
+    "dr": (["dr", "--workdir", "{w}", "check"], "report.html", "23-dr-readiness.png", (1440, 1150)),
 }
 
 CANDIDATES = [

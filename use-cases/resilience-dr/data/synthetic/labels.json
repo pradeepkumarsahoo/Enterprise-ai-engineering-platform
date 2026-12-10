@@ -1,0 +1,52 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "status": {
+    "loyalty-ledger": "untested",
+    "partner-gateway": "untested",
+    "membership-api": "missed_rto",
+    "payment-service": "missed_rto",
+    "order-service": "meets",
+    "promotion-engine": "meets",
+    "inventory-service": "unknown",
+    "identity-provider": "stale",
+    "api-gateway": "stale",
+    "notification-worker": "stale",
+    "search-service": "stale",
+    "rewards-catalogue": "stale"
+  },
+  "broken_steps": [
+    [
+      "DR-LED-01",
+      4,
+      "retired_resource"
+    ],
+    [
+      "DR-PAY-01",
+      3,
+      "retired_resource"
+    ],
+    [
+      "DR-PAY-01",
+      3,
+      "failed_in_drill"
+    ]
+  ],
+  "unverified_steps": [
+    [
+      "DR-SRC-01",
+      2
+    ]
+  ],
+  "no_plan": [
+    "partner-gateway"
+  ],
+  "drills": [
+    "loyalty-ledger",
+    "payment-service",
+    "membership-api"
+  ]
+}

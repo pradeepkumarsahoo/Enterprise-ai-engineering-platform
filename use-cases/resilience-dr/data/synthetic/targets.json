@@ -1,0 +1,101 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "as_of": "2026-11-17",
+  "services": {
+    "loyalty-ledger": {
+      "tier": 0,
+      "owner": "Loyalty",
+      "rto_min": 15,
+      "rpo_min": 0,
+      "plan": "DR-LED-01"
+    },
+    "membership-api": {
+      "tier": 0,
+      "owner": "Membership & Identity",
+      "rto_min": 15,
+      "rpo_min": 0,
+      "plan": "DR-MEM-01"
+    },
+    "payment-service": {
+      "tier": 0,
+      "owner": "Commerce",
+      "rto_min": 15,
+      "rpo_min": 0,
+      "plan": "DR-PAY-01"
+    },
+    "order-service": {
+      "tier": 0,
+      "owner": "Commerce",
+      "rto_min": 30,
+      "rpo_min": 1,
+      "plan": "DR-ORD-01"
+    },
+    "identity-provider": {
+      "tier": 0,
+      "owner": "Membership & Identity",
+      "rto_min": 15,
+      "rpo_min": 0,
+      "plan": "DR-IDP-01"
+    },
+    "api-gateway": {
+      "tier": 0,
+      "owner": "Platform",
+      "rto_min": 15,
+      "rpo_min": 0,
+      "plan": "DR-GW-01"
+    },
+    "partner-gateway": {
+      "tier": 1,
+      "owner": "Commerce",
+      "rto_min": 60,
+      "rpo_min": 15,
+      "plan": null
+    },
+    "promotion-engine": {
+      "tier": 1,
+      "owner": "Loyalty",
+      "rto_min": 60,
+      "rpo_min": 5,
+      "plan": "DR-PRO-01"
+    },
+    "notification-worker": {
+      "tier": 1,
+      "owner": "Platform",
+      "rto_min": 240,
+      "rpo_min": 60,
+      "plan": "DR-NOT-01"
+    },
+    "inventory-service": {
+      "tier": 1,
+      "owner": "Commerce",
+      "rto_min": 60,
+      "rpo_min": 15,
+      "plan": "DR-INV-01"
+    },
+    "search-service": {
+      "tier": 1,
+      "owner": "Commerce",
+      "rto_min": 120,
+      "rpo_min": 60,
+      "plan": "DR-SRC-01"
+    },
+    "rewards-catalogue": {
+      "tier": 1,
+      "owner": "Loyalty",
+      "rto_min": 60,
+      "rpo_min": 15,
+      "plan": "DR-RWD-01"
+    },
+    "store-locator": {
+      "tier": 2,
+      "owner": "Commerce",
+      "rto_min": 480,
+      "rpo_min": 1440,
+      "plan": null
+    }
+  }
+}
