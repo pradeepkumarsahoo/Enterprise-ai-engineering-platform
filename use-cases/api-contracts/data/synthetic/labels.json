@@ -1,0 +1,48 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "classification": {
+    "CC-101": "breaking",
+    "CC-102": "non_breaking",
+    "CC-103": "non_breaking"
+  },
+  "breaking_fields": [
+    [
+      "PointsAccrued",
+      "pts",
+      "renamed"
+    ]
+  ],
+  "impacts": {
+    "PointsAccrued": {
+      "promotion-engine": "test_fails",
+      "notification-worker": "breaks_silently",
+      "partner-gateway": "unknown",
+      "data-warehouse": "safe",
+      "membership-api": "safe"
+    }
+  },
+  "undeclared": [
+    [
+      "PointsAccrued",
+      "membership-api"
+    ]
+  ],
+  "catalogue_drift": [
+    [
+      "PointsAccrued",
+      "notification-worker"
+    ]
+  ],
+  "no_owner": [
+    "data-warehouse"
+  ],
+  "notices": [
+    "NOTICE-PointsAccrued-notification-worker",
+    "NOTICE-PointsAccrued-partner-gateway",
+    "NOTICE-PointsAccrued-promotion-engine"
+  ]
+}

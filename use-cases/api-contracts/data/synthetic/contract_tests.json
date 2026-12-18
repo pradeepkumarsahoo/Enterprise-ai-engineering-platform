@@ -1,0 +1,223 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "tests": [
+    {
+      "id": "CT-001",
+      "consumer": "promotion-engine",
+      "contract": "PointsAccrued",
+      "fields": [
+        "member_id",
+        "pts"
+      ]
+    },
+    {
+      "id": "CT-002",
+      "consumer": "data-warehouse",
+      "contract": "PointsAccrued",
+      "fields": [
+        "member_id",
+        "accrual_id",
+        "occurred_at"
+      ]
+    },
+    {
+      "id": "CT-003",
+      "consumer": "loyalty-ledger",
+      "contract": "MemberProfile",
+      "fields": [
+        "member_id",
+        "tier"
+      ]
+    },
+    {
+      "id": "CT-004",
+      "consumer": "loyalty-ledger",
+      "contract": "OrderPlaced",
+      "fields": [
+        "order_id",
+        "total"
+      ]
+    },
+    {
+      "id": "CT-005",
+      "consumer": "data-warehouse",
+      "contract": "OrderPlaced",
+      "fields": [
+        "order_id",
+        "placed_at"
+      ]
+    },
+    {
+      "id": "CT-006",
+      "consumer": "promotion-engine",
+      "contract": "PointsRedeemed",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-007",
+      "consumer": "notification-worker",
+      "contract": "PointsExpired",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-008",
+      "consumer": "loyalty-ledger",
+      "contract": "MemberEnrolled",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-009",
+      "consumer": "promotion-engine",
+      "contract": "MemberTierChanged",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-010",
+      "consumer": "notification-worker",
+      "contract": "ConsentUpdated",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-011",
+      "consumer": "notification-worker",
+      "contract": "OrderShipped",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-012",
+      "consumer": "loyalty-ledger",
+      "contract": "OrderRefunded",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-013",
+      "consumer": "order-service",
+      "contract": "PaymentCaptured",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-014",
+      "consumer": "order-service",
+      "contract": "PaymentFailed",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-015",
+      "consumer": "loyalty-ledger",
+      "contract": "CouponRedeemed",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-016",
+      "consumer": "loyalty-ledger",
+      "contract": "RewardRedeemed",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-017",
+      "consumer": "membership-api",
+      "contract": "LoginFailed",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-018",
+      "consumer": "membership-api",
+      "contract": "LedgerBalance",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-019",
+      "consumer": "partner-gateway",
+      "contract": "PointsTransfer",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-020",
+      "consumer": "loyalty-ledger",
+      "contract": "TierRules",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-021",
+      "consumer": "order-service",
+      "contract": "PromotionEligibility",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-022",
+      "consumer": "order-service",
+      "contract": "CouponValidate",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-023",
+      "consumer": "membership-api",
+      "contract": "RewardOrder",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-024",
+      "consumer": "notification-worker",
+      "contract": "OrderStatus",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-025",
+      "consumer": "order-service",
+      "contract": "PaymentIntent",
+      "fields": [
+        "id"
+      ]
+    },
+    {
+      "id": "CT-026",
+      "consumer": "membership-api",
+      "contract": "IdentityToken",
+      "fields": [
+        "id"
+      ]
+    }
+  ]
+}

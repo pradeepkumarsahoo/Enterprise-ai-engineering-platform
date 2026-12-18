@@ -17,7 +17,7 @@ a governed AI layer for the software lifecycle and production operations.
 > Independently developed reference concept. All data shown is synthetic, and the prototype uses a
 > deterministic mock AI provider. Nothing here is a production outcome.
 
-**Code:** seven use cases are implemented, one folder each under [`use-cases/`](use-cases/), on a
+**Code:** eight use cases are implemented, one folder each under [`use-cases/`](use-cases/), on a
 shared [`core/`](core/), configured by [`config/product.toml`](config/product.toml).
 1. **Incident investigation:** on past incidents first, then alongside on-call engineers.
 2. **Knowledge & runbooks:** stale runbooks, repeat incidents and drafted fixes.
@@ -35,6 +35,9 @@ shared [`core/`](core/), configured by [`config/product.toml`](config/product.to
 7. **Resilience & DR:** recovery targets compared with measured drills, DR plan steps checked against
    the platform inventory and past drills, and sandbox drill requests with the plan corrected, for
    the owning team to approve.
+8. **API contracts:** proposed event and API schemas checked field by field for breaking changes,
+   every consumer found from the catalogue and traces with its impact, a migration plan, and notices
+   to consumer teams for the producer team to approve.
 
 See [section 5](#5-implementation) for what is built and
 [section 6](#6-decisions-and-trade-offs-made-during-development) for the decisions behind it.
@@ -381,6 +384,15 @@ to consumer teams.
 
 ![API contracts](docs/stakeholder/screenshots/14-api-contracts.png)
 
+### API contracts — working code
+Not the prototype: the page written by use case 8 ([section 5.8](#58-use-case-8--api-contracts))
+from the synthetic schema registry and traces. `PointsAccrued` v3 renames `pts` to `points` in the
+same `loyalty-ledger` v3.8 release that change risk scores. `notification-worker` would break
+silently, `promotion-engine`'s contract test fails, and `partner-gateway` sent no traces, so its
+usage is unknown. Traces also find `membership-api`, a consumer the catalogue does not list.
+
+![Use case 8: API contracts breaking-change check](docs/stakeholder/screenshots/24-api-contracts-check.png)
+
 ### Data pipelines
 A finance report's source pipeline lost 38% of its rows. The agent traces it through lineage to a
 skipped regional extract after a credential rotation, and drafts the notice to report owners.
@@ -406,7 +418,7 @@ an onboarding pack and a practice incident.
 ## 5. Implementation
 
 Code: [`core/`](core/) + one package per use case in [`use-cases/`](use-cases/) · Python 3.11+ ·
-standard library only · 226 automated tests · each package builds as an installable wheel. Seven use
+standard library only · 249 automated tests · each package builds as an installable wheel. Eight use
 cases are implemented, in priority order:
 
 | # | Use case | Status | What it proves |
@@ -418,8 +430,9 @@ cases are implemented, in priority order:
 | 5 | FinOps | Implemented | Cost anomalies are flagged with a likely cause while they can still be stopped, and savings are estimated by formula and then measured from the bill, never mixed |
 | 6 | Capacity planning | Implemented | The next peak is forecast in code from history and the promotions calendar; missing data shows as unknown, not safe |
 | 7 | Resilience & DR | Implemented | Recovery readiness comes from measured drills, never from plans on paper; broken plan steps are found before a real recovery, and drills run in the sandbox only |
+| 8 | API contracts | Implemented | Breaking changes are found by rule before release, every consumer's impact comes from what it actually reads and which tests cover it, and a silent break is called out as one |
 
-All seven share the same building blocks: read-only sources, evidence numbered in code, a deterministic
+All eight share the same building blocks: read-only sources, evidence numbered in code, a deterministic
 first pass, one structured model call with no tools, validation in code, policy-set approvals, an
 append-only audit log and an evaluation against held-out labels.
 
@@ -953,7 +966,69 @@ page [`dr-readiness-2026-11-17.html`](use-cases/resilience-dr/reports/dr-readine
 
 ![Use case 7: disaster recovery readiness](docs/stakeholder/screenshots/23-dr-readiness.png)
 
-### 5.8 Code structure and configuration
+### 5.8 Use case 8 — API contracts
+
+**Why eighth.** Change risk (use case 4) already adds points for a contract change by counting its
+declared consumers. This one finds out who the consumers really are and what each of them will see.
+It needs the schema registry, the proposed schema in each pull request, a week of traces, the CI
+contract-test registry and the service catalogue, all read-only. Every classification, impact and
+notice recipient is decided in code, so the agent only explains and words the notices.
+
+```mermaid
+flowchart LR
+    A[Read-only sources<br/>schema registry · pull requests<br/>traces · CI contract tests<br/>service catalogue] --> B[Field rules in code<br/>rename · remove · retype<br/>renumber · required]
+    A --> C[Consumers in code<br/>declared + seen in traces<br/>undeclared · catalogue drift]
+    B --> D[Impact in code<br/>test fails · breaks silently<br/>breaks with error · unknown · safe]
+    C --> D
+    D --> E[Plan and notices in code<br/>expand · migrate · contract]
+    E --> F[Model: summary, unknowns,<br/>notice text only]
+    F --> G[Validation in code<br/>no invented figures<br/>no 'compatible' claims]
+    G --> H[Producer team approves<br/>messaging module sends]
+    H --> I[(Audit log)]
+```
+
+1. **Read.** The published contract from the schema registry or API specs, the proposed schema from
+   the pull request, the fields each consumer read in the last 7 days of traces, consumer contract
+   tests from CI with the fields they assert on, and owners and declared consumers from the catalogue.
+2. **Classify (code).** Each field change is matched against 8 rules. Renaming, removing or
+   renumbering a field that consumers read is a silent break, because old readers get a default value
+   with no error. A type change is a break that raises an error. A new or tightened required request
+   field breaks every caller. New optional fields are not breaking. A proposed schema based on an
+   older version is an error.
+3. **Find consumers and impact (code).** Consumers are the catalogue's declared ones plus the ones
+   seen in traces. A consumer with no traces is **unknown**, never safe. One that is hit is **test
+   fails** only if a CI contract test asserts on the affected field; otherwise it **breaks silently**
+   or **breaks with an error**. Consumers missing from the catalogue, catalogue entries that
+   disagree with CI, and consumers without an owner are reported.
+4. **Plan and notices (code).** The migration plan publishes the new version alongside the old one,
+   moves consumers most at risk first, and adds missing contract tests. It retires the old version
+   no earlier than 30 days later, and only when traces show zero reads of it. Each affected consumer
+   with an owner gets one notice.
+5. **Explain (model) and validate (code).** The model writes a summary, adds unknowns and words each
+   notice. Validation rejects any figure not in the evidence, a notice the code did not set up, and
+   notice text that calls a breaking change compatible or says no action is needed.
+6. **Approve (code, governance).** Only an active engineering lead or service owner of the producer
+   team may decide. The team directory says who that is. An agent never can, and a notice whose text
+   failed validation cannot be approved. A new check gets a new check ID and needs new decisions.
+
+**Result (mock provider):** on 2026-11-17, **1 of 3** proposed contract changes is breaking.
+`PointsAccrued` v3 in `loyalty-ledger` v3.8 (CHG0030601) renames `pts` (field 3) to `points`
+(field 6), so old readers get 0 with no error. Of its 5 consumers, **3 are affected**.
+`notification-worker` reads `pts` with no contract test, so it would break silently. The catalogue
+says it has a test, but CI has none. `promotion-engine`'s test CT-001 asserts on `pts` and fails in
+CI. `partner-gateway` sent no traces, so its usage is unknown. `data-warehouse` is safe but has no
+owner in the catalogue, and `membership-api` reads the event without being declared. **24 of 58**
+published contracts (41%) have a consumer contract test. Three notices go to Platform, Commerce and
+Loyalty, each waiting for a Loyalty lead or service owner. All 5 impacts, every finding and the
+notice list match the labels.
+
+Reports: [`contract-check-2026-11-17.md`](use-cases/api-contracts/reports/contract-check-2026-11-17.md) ·
+page [`contract-check-2026-11-17.html`](use-cases/api-contracts/reports/contract-check-2026-11-17.html) ·
+[`contracts-evaluation-mock.md`](use-cases/api-contracts/reports/contracts-evaluation-mock.md).
+
+![Use case 8: API contracts breaking-change check](docs/stakeholder/screenshots/24-api-contracts-check.png)
+
+### 5.9 Code structure and configuration
 
 The code is one platform core plus one folder per use case. Details, and how to add a use case:
 [`core/README.md`](core/README.md).
@@ -972,6 +1047,7 @@ use-cases/
   finops/                    ecc-finops        (same layout)
   capacity-planning/         ecc-capacity      (same layout)
   resilience-dr/             ecc-dr            (same layout)
+  api-contracts/             ecc-contracts     (same layout)
 shared-data/                 data read by more than one use case (runbooks, service catalogue, team directory, ServiceNow fixtures)
 scripts/                     synthetic data generator, README screenshots
 ```
@@ -990,7 +1066,7 @@ scripts/                     synthetic data generator, README screenshots
   installed is reported by `ecc config validate`, never silently replaced by a default. Approval
   and risk rules stay in code, because they are governance.
 
-### 5.9 What is built, and what is not yet
+### 5.10 What is built, and what is not yet
 
 | Area | Built | Not yet |
 |------|-------|---------|
@@ -1002,17 +1078,18 @@ scripts/                     synthetic data generator, README screenshots
 | Use case 5 | Tagging agent over the whole inventory (inventory, AWS tagging API and Azure Resource Graph shapes) proposing fixes with scored confidence, owning-team approval, a tagging plan never run here; a customisable cost-by-team dashboard (views, basis, filters, shared-cost split, budgets, CSV, copy as configuration); cost export adapters for FOCUS, AWS CUR 2.0 and Azure cost details (format detected), billed and amortised cost kept apart, allocation by tag and catalogue, spend by team with run-rate forecast, z-score anomalies with floors, daily step-change alerts, likely cause with points-based confidence, reservations and savings plans (utilisation, expiry), 6 recommendation rules with formulas, savings register, decisions checked against the team directory, realised savings measured from the bill, drafted explanations and notes with validation, Markdown and HTML report with chart, evaluation | Reading the export from the cloud's storage bucket (files only today), a real metrics adapter, Azure billed cost (the amortised export has none; it needs the actual-cost export too), currencies other than USD, a breakdown below the resource (e.g. log volume per service), savings plan exchange and sharing across accounts |
 | Use case 7 | Status from the latest measured drill with an explicit "not established", plan steps checked against the inventory (retired, unknown) and past drills (failed, not updated), ranked sandbox drill requests with windows from the RTO and retired steps corrected, drafted explanation with validation (no invented figures, no production drills), owning-team approval from the team directory, review ID binding decisions to one review, Markdown and HTML report, evaluation | A real DR tool and drill-record adapter, reading plans written as free text, handing approved drills to the Chaos engineering module, writing corrected steps back to the plan (deliberately not built), RTO estimates for services never drilled |
 | Use case 6 | Trend and uplift forecast scaled by region share, headroom bands with an explicit unknown, scaling and rightsizing proposals with cost and apply-by date, drafted explanation with validation, platform-lead approval from the team directory, plan ID binding decisions to one forecast, Markdown and HTML report with chart, evaluation | A real metrics adapter, intraday peaks (the time each constraint is hit), partner traffic forecasts, a backtest on a past promotion, handing approved proposals to the platform pipeline |
+| Use case 8 | 8 field rules for protobuf and OpenAPI (request and response sides), consumers from the catalogue and traces with undeclared consumers and catalogue drift reported, impact from fields read and the fields each contract test asserts on, silent and loud failures told apart, expand-migrate-contract plan, one notice per affected consumer with an owner, drafted notices with validation (no invented figures, no "compatible" claims), producer-team approval from the team directory, check ID binding decisions to one check, Markdown and HTML report with the schema diff, evaluation | Adapters for a real schema registry, API specs in Git, the trace store and the CI test registry; Avro and JSON Schema rules; enum value changes; a pipeline check that holds the release until the new version is published alongside the old; sending approved notices (the messaging module); tracking each consumer's migration |
 | Platform | Core package, plugin contract, one `ecc` CLI, product configuration with strict validation and environment overrides, a package per use case | Per-environment configuration files, secrets from a vault, a service deployment |
-| Model | Mock (default) and one Claude Opus 5.5 client in core, used by every use case; request shape tested offline | A paid run with Claude. Commands are ready: `ecc incident replay --provider claude`, `ecc knowledge evaluate --provider claude`, `ecc architecture evaluate --provider claude`, `ecc change assess --provider claude`, `ecc finops analyse --provider claude`, `ecc capacity forecast --provider claude`, `ecc dr check --provider claude` |
-| Governance | Policy-set risk and approval (release gate, FinOps team decisions, platform-lead approval of scaling, owning-team approval of sandbox-only drills, all in code), append-only audit, secret redaction, injection flagging | Approval workflow and UI from the prototype; tamper-evident audit storage |
-| Quality | 226 tests (40 core, 27 + 13 + 35 + 17 + 55 + 17 + 22 per use case), compile check, a test that use cases never import each other and that covers every package folder, the first four packages built and installed in a clean virtualenv | CI pipeline; wheel builds of `ecc-finops`, `ecc-capacity` and `ecc-dr` (the local Python lacks the `wheel` package) |
+| Model | Mock (default) and one Claude Opus 5.5 client in core, used by every use case; request shape tested offline | A paid run with Claude. Commands are ready: `ecc incident replay --provider claude`, `ecc knowledge evaluate --provider claude`, `ecc architecture evaluate --provider claude`, `ecc change assess --provider claude`, `ecc finops analyse --provider claude`, `ecc capacity forecast --provider claude`, `ecc dr check --provider claude`, `ecc contracts check --provider claude` |
+| Governance | Policy-set risk and approval (release gate, FinOps team decisions, platform-lead approval of scaling, owning-team approval of sandbox-only drills, producer-team approval of consumer notices, all in code), append-only audit, secret redaction, injection flagging | Approval workflow and UI from the prototype; tamper-evident audit storage |
+| Quality | 249 tests (40 core, 27 + 13 + 35 + 17 + 55 + 17 + 22 + 23 per use case), compile check, a test that use cases never import each other and that covers every package folder, the first four packages built and installed in a clean virtualenv | CI pipeline; wheel builds of `ecc-finops`, `ecc-capacity`, `ecc-dr` and `ecc-contracts` (the local Python lacks the `wheel` package) |
 
-### 5.10 Build, test and run
+### 5.11 Build, test and run
 
 Python 3.11 or newer; nothing to install for the mock provider. Run from the repository root.
 
 ```bash
-python -m pytest                                   # 226 tests across core and the seven use cases, no network
+python -m pytest                                   # 249 tests across core and the eight use cases, no network
 python ecc.py use-cases                            # what is enabled
 python ecc.py config validate                      # check config/product.toml and every data path
 
@@ -1068,9 +1145,15 @@ python ecc.py dr decide DRILL-loyalty-ledger --by lee.lead --note "Thursday 07:0
 python ecc.py dr status
 python ecc.py dr evaluate
 
+# Use case 8: API contracts
+python ecc.py contracts check                      # breaking changes, consumer impacts, plan, notices -> runs/contracts/report.html
+python ecc.py contracts decide NOTICE-PointsAccrued-notification-worker --by lee.lead --note "Send Monday"   # producer team (Loyalty)
+python ecc.py contracts status
+python ecc.py contracts evaluate
+
 # Install as packages (optional): then `ecc ...` replaces `python ecc.py ...`
 pip install -e core -e use-cases/incident-investigation -e use-cases/knowledge-runbooks -e use-cases/architecture-adlc -e use-cases/change-risk -e use-cases/finops \
-            -e use-cases/capacity-planning -e use-cases/resilience-dr
+            -e use-cases/capacity-planning -e use-cases/resilience-dr -e use-cases/api-contracts
 
 # With Claude (costs money; needs ANTHROPIC_API_KEY or an `ant auth login` profile)
 pip install -e "core[claude]"
@@ -1081,6 +1164,7 @@ python ecc.py change assess --provider claude
 python ecc.py finops analyse --provider claude
 python ecc.py capacity forecast --provider claude
 python ecc.py dr check --provider claude
+python ecc.py contracts check --provider claude
 ```
 
 ---
@@ -1220,7 +1304,20 @@ python ecc.py dr check --provider claude
 | Who may approve | An active engineering lead or service owner of the owning team | SRE alone, or the Platform team | The drill uses the owning team's sandbox and on-call time; SRE runs it through Chaos engineering |
 | How many drills | At most 3 per review, most critical first (tier, then status) | Every service that is due | Teams can run a few drills a month; a long list is ignored |
 
-### 6.9 Decisions made while building
+### 6.9 Use case 8 — API contracts
+
+| Decision | Chosen | Alternative considered | Why |
+|----------|--------|------------------------|-----|
+| Breaking or not | 8 field rules in code, per format and per request or response side | The schema registry's compatibility mode, or the model reading the diff | A compatibility mode says a change is incompatible, not who it breaks or how; rules can be reviewed line by line |
+| Who is a consumer | Declared in the catalogue plus seen in 7 days of traces, with the differences reported | The catalogue only, as change risk counts them | The catalogue missed `membership-api` and traces missed `partner-gateway`; each covers the other's gap, and the gap left is stated as unknown |
+| When a contract test counts | Only if it asserts on the affected field | Any test between that consumer and contract | A test that never looks at `pts` passes while the consumer reads 0 |
+| Silent and loud failures | Kept apart, and silent breaks go first in the plan | One "breaking" bucket | A loud failure pages someone; a wrong points total can run for weeks |
+| A protobuf rename that keeps its field number | Still breaking | Not breaking, because the binary wire form is unchanged | JSON readers and code generated from the new schema still lose the old name |
+| Retiring the old version | Expand, migrate, contract; at least 30 days, and only with zero reads in traces | A fixed cut-over date | The retirement rests on evidence that nobody still reads the old version |
+| Who may approve a notice | An active engineering lead or service owner of the producer team | Each consumer team, or the Platform team | The producer owns the change and what it asks of others; consumers own their migration |
+| What the model may write | The summary, unknowns and notice text; code sets recipients and actions, and rejects "compatible" or "no action needed" in a notice | Let the model pick recipients | A notice that talks a consumer out of acting is the failure this use case exists to prevent |
+
+### 6.10 Decisions made while building
 
 | Situation | Decision | Why |
 |-----------|----------|-----|
@@ -1253,6 +1350,9 @@ python ecc.py dr check --provider claude
 | DR validation rejected the mock's summary: "7 of 12 services have no drill" stated a total no evidence record held | The code-written readiness record now states the untested-or-stale total | The check was right, as in the FinOps and capacity cases. Found on the first run |
 | A test found decisions shown as "rejectd by sam.owner" (the past tense was built as decision + "d") | DR uses an explicit approved/rejected map | Found by a test. Capacity planning has the same wording bug and still needs the same fix |
 | The DR scenario needed 12 tier-0 and tier-1 services; the shared catalogue has 6 | Recovery targets live in DR's own data, as an extract of the catalogue | Changing the shared catalogue would touch the change-risk and FinOps data for no gain |
+| The prototype screen showed `membership-api` as a declared consumer of `PointsAccrued`; the shared catalogue lists `data-warehouse` instead | Kept the catalogue's four declared consumers and made `membership-api` a consumer found only in traces | Change risk's "4 consumers" still holds, and the undeclared consumer shows what traces add |
+| Use case 8 needed declared consumers for two more contracts | Added `MemberProfile` and `OrderPlaced` to the shared catalogue | Unlike DR's case the data belongs in the catalogue; change risk looks contracts up by name, and its results and tests did not change |
+| The first run crashed in the mock: its notice templates were a dict, so every branch was built and one joined an empty field list | Only the branch that applies is built | Found on the first run |
 
 ---
 

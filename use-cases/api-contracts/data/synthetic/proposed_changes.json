@@ -1,0 +1,144 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "changes": [
+    {
+      "id": "CC-101",
+      "contract": "PointsAccrued",
+      "from_version": "v2",
+      "to_version": "v3",
+      "release": "loyalty-ledger v3.8",
+      "change": "CHG0030601",
+      "pr": "PR #334",
+      "title": "PointsAccrued v3: points, expiry",
+      "fields": [
+        {
+          "name": "member_id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "accrual_id",
+          "type": "string",
+          "number": 2
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "number": 4
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 5
+        },
+        {
+          "name": "points",
+          "type": "int64",
+          "number": 6,
+          "renamed_from": "pts"
+        },
+        {
+          "name": "expiry_at",
+          "type": "string",
+          "number": 7,
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "CC-102",
+      "contract": "MemberProfile",
+      "from_version": "v1.4",
+      "to_version": "v1.5",
+      "release": "membership-api v2.15",
+      "change": "",
+      "pr": "PR #512",
+      "title": "MemberProfile: preferred language",
+      "fields": [
+        {
+          "name": "member_id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        },
+        {
+          "name": "tier",
+          "type": "string",
+          "in": "response",
+          "required": false
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "in": "response",
+          "required": false
+        },
+        {
+          "name": "joined_on",
+          "type": "string",
+          "in": "response",
+          "required": false
+        },
+        {
+          "name": "preferred_language",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "CC-103",
+      "contract": "OrderPlaced",
+      "from_version": "v4",
+      "to_version": "v5",
+      "release": "order-service v5.2",
+      "change": "",
+      "pr": "PR #208",
+      "title": "OrderPlaced v5: sales channel",
+      "fields": [
+        {
+          "name": "order_id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "number": 2
+        },
+        {
+          "name": "total",
+          "type": "int64",
+          "number": 3
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "number": 4
+        },
+        {
+          "name": "placed_at",
+          "type": "string",
+          "number": 5
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "number": 6,
+          "optional": true
+        }
+      ]
+    }
+  ]
+}
