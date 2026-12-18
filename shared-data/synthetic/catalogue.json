@@ -47,6 +47,31 @@
           "contract_tests": false
         }
       }
+    },
+    "MemberProfile": {
+      "producer": "membership-api",
+      "consumers": {
+        "loyalty-ledger": {
+          "contract_tests": true
+        },
+        "partner-gateway": {
+          "contract_tests": false
+        }
+      }
+    },
+    "OrderPlaced": {
+      "producer": "order-service",
+      "consumers": {
+        "loyalty-ledger": {
+          "contract_tests": true
+        },
+        "notification-worker": {
+          "contract_tests": false
+        },
+        "data-warehouse": {
+          "contract_tests": true
+        }
+      }
     }
   }
 }

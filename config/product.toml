@@ -276,3 +276,28 @@ invented_figures_max = 0
 production_drills_max = 0
 drills_run_max = 0
 note = "Use case 7. Placeholder thresholds; replace with targets agreed with SRE and service owners after a review of real drill records."
+
+
+# ------------------------------------------------------------------ use case 8
+[use_cases.contracts]
+enabled = true
+module = "ecc_contracts"
+
+[use_cases.contracts.paths]
+contracts_dir = "use-cases/api-contracts/data/synthetic"   # schema registry, proposed changes, traces, contract tests, labels
+
+# Owners and declared consumers come from [sources].catalogue. Who may approve a notice (an engineering
+# lead or service owner of the producer team, never an agent) is governance and lives in code.
+[use_cases.contracts.settings]
+trace_window_days = 7              # consumers and the fields they read, from this many days of traces
+retire_after_days = 30             # an old version stays published at least this long after its successor
+
+[use_cases.contracts.gates]
+classification_exact = true
+impact_accuracy_min = 0.95
+findings_exact = true
+notices_match = true
+rejected_drafts_max = 0
+invented_figures_max = 0
+notices_sent_max = 0
+note = "Use case 8. Placeholder thresholds; replace with targets agreed with producer and consumer teams after a backtest on past contract changes."

@@ -1,0 +1,119 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "to": "2026-11-16",
+  "reads": [
+    {
+      "consumer": "promotion-engine",
+      "contract": "PointsAccrued",
+      "version": "v2",
+      "last_seen": "2026-11-16",
+      "count": 412880,
+      "fields": [
+        "member_id",
+        "pts",
+        "reason",
+        "occurred_at"
+      ]
+    },
+    {
+      "consumer": "notification-worker",
+      "contract": "PointsAccrued",
+      "version": "v2",
+      "last_seen": "2026-11-16",
+      "count": 398120,
+      "fields": [
+        "member_id",
+        "pts"
+      ]
+    },
+    {
+      "consumer": "data-warehouse",
+      "contract": "PointsAccrued",
+      "version": "v2",
+      "last_seen": "2026-11-16",
+      "count": 415002,
+      "fields": [
+        "member_id",
+        "accrual_id",
+        "reason",
+        "occurred_at"
+      ]
+    },
+    {
+      "consumer": "membership-api",
+      "contract": "PointsAccrued",
+      "version": "v2",
+      "last_seen": "2026-11-15",
+      "count": 9840,
+      "fields": [
+        "member_id",
+        "occurred_at"
+      ]
+    },
+    {
+      "consumer": "loyalty-ledger",
+      "contract": "MemberProfile",
+      "version": "v1.4",
+      "last_seen": "2026-11-16",
+      "count": 1204330,
+      "fields": [
+        "member_id",
+        "tier",
+        "status"
+      ]
+    },
+    {
+      "consumer": "partner-gateway",
+      "contract": "MemberProfile",
+      "version": "v1.4",
+      "last_seen": "2026-11-16",
+      "count": 88410,
+      "fields": [
+        "member_id",
+        "tier"
+      ]
+    },
+    {
+      "consumer": "loyalty-ledger",
+      "contract": "OrderPlaced",
+      "version": "v4",
+      "last_seen": "2026-11-16",
+      "count": 233410,
+      "fields": [
+        "order_id",
+        "member_id",
+        "total",
+        "currency"
+      ]
+    },
+    {
+      "consumer": "notification-worker",
+      "contract": "OrderPlaced",
+      "version": "v4",
+      "last_seen": "2026-11-16",
+      "count": 231977,
+      "fields": [
+        "order_id",
+        "member_id"
+      ]
+    },
+    {
+      "consumer": "data-warehouse",
+      "contract": "OrderPlaced",
+      "version": "v4",
+      "last_seen": "2026-11-16",
+      "count": 233502,
+      "fields": [
+        "order_id",
+        "member_id",
+        "total",
+        "currency",
+        "placed_at"
+      ]
+    }
+  ]
+}

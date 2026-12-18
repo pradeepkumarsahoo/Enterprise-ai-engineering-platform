@@ -37,6 +37,7 @@ Writes, under the repository root:
     use-cases/architecture-adlc/data/synthetic/labels.json      expected assessment and traceability (scoring only)
     use-cases/capacity-planning/data/synthetic/                 weekly peaks, capacity, promotions calendar, labels
     use-cases/resilience-dr/data/synthetic/                     recovery targets, drill records, DR plans, platform inventory, labels
+    use-cases/api-contracts/data/synthetic/                     schema registry, proposed contract changes, traces, contract tests, labels
 
 JSON files carry a "_meta" block with the author and generator; readers ignore it.
 """
@@ -808,6 +809,11 @@ CATALOGUE = {
         "PointsAccrued": {"producer": "loyalty-ledger", "consumers": {
             "promotion-engine": {"contract_tests": True}, "notification-worker": {"contract_tests": True},
             "data-warehouse": {"contract_tests": True}, "partner-gateway": {"contract_tests": False}}},
+        "MemberProfile": {"producer": "membership-api", "consumers": {
+            "loyalty-ledger": {"contract_tests": True}, "partner-gateway": {"contract_tests": False}}},
+        "OrderPlaced": {"producer": "order-service", "consumers": {
+            "loyalty-ledger": {"contract_tests": True}, "notification-worker": {"contract_tests": False},
+            "data-warehouse": {"contract_tests": True}}},
     },
 }
 
@@ -1371,6 +1377,170 @@ def write_dr() -> None:
     _write(DR / "labels.json", {"_meta": META, **DR_LABELS})
 
 
+# ---------------------------------------------------------------- use case 8: API contracts
+# Matches the prototype screen: 58 published contracts, 24 of them (41%) with a consumer contract test
+# in CI; one breaking change proposed (PointsAccrued v3 in loyalty-ledger v3.8, the same release that
+# change risk scores as CHG0030601). Of its consumers one test fails, one breaks silently, one has
+# unknown usage; traces also find a consumer the catalogue does not declare.
+CON = REPO / "use-cases" / "api-contracts" / "data" / "synthetic"
+CON_AS_OF = "2026-11-17"
+
+
+def _pf(name, type_, number, **extra) -> dict:          # a protobuf field
+    return {"name": name, "type": type_, "number": number, **extra}
+
+
+def _af(name, type_, in_, required=False, **extra) -> dict:   # an OpenAPI field (request or response)
+    return {"name": name, "type": type_, "in": in_, "required": required, **extra}
+
+
+CON_DETAILED = {   # the contracts with proposed changes, at their published version
+    "PointsAccrued": {"kind": "event", "format": "protobuf", "producer": "loyalty-ledger", "version": "v2",
+                      "file": "points_accrued.proto",
+                      "fields": [_pf("member_id", "string", 1), _pf("accrual_id", "string", 2), _pf("pts", "int64", 3),
+                                 _pf("reason", "string", 4), _pf("occurred_at", "string", 5)]},
+    "MemberProfile": {"kind": "api", "format": "openapi", "producer": "membership-api", "version": "v1.4",
+                      "file": "member_profile.yaml",
+                      "fields": [_af("member_id", "string", "request", True), _af("member_id", "string", "response"),
+                                 _af("tier", "string", "response"), _af("status", "string", "response"),
+                                 _af("joined_on", "string", "response")]},
+    "OrderPlaced": {"kind": "event", "format": "protobuf", "producer": "order-service", "version": "v4",
+                    "file": "order_placed.proto",
+                    "fields": [_pf("order_id", "string", 1), _pf("member_id", "string", 2), _pf("total", "int64", 3),
+                               _pf("currency", "string", 4), _pf("placed_at", "string", 5)]},
+}
+CON_EVENTS = {   # other published events, by producer
+    "loyalty-ledger": ["PointsRedeemed", "PointsExpired", "PointsAdjusted"],
+    "membership-api": ["MemberEnrolled", "MemberTierChanged", "MemberMerged", "MemberDeleted", "ConsentUpdated"],
+    "order-service": ["OrderShipped", "OrderCancelled", "OrderRefunded"],
+    "payment-service": ["PaymentAuthorised", "PaymentCaptured", "PaymentFailed", "RefundIssued"],
+    "promotion-engine": ["PromotionStarted", "PromotionEnded", "CouponIssued", "CouponRedeemed"],
+    "rewards-catalogue": ["RewardRedeemed", "RewardStockChanged"],
+    "notification-worker": ["NotificationSent", "NotificationBounced"],
+    "partner-gateway": ["PartnerTransactionPosted", "PartnerSettlementClosed"],
+    "inventory-service": ["InventoryReserved", "InventoryReleased"],
+    "search-service": ["SearchIndexed"],
+    "identity-provider": ["LoginSucceeded", "LoginFailed"],
+}
+CON_APIS = {   # other published APIs, by producer
+    "loyalty-ledger": ["LedgerBalance", "LedgerTransactions", "PointsTransfer"],
+    "membership-api": ["TierRules", "MemberCards", "ConsentRecord"],
+    "promotion-engine": ["PromotionsList", "PromotionEligibility", "CouponValidate"],
+    "rewards-catalogue": ["RewardsCatalogue", "RewardOrder"],
+    "order-service": ["OrderStatus", "OrderHistory"],
+    "payment-service": ["PaymentIntent", "RefundRequest"],
+    "partner-gateway": ["PartnerAccrual", "PartnerBalance", "PartnerSettlement"],
+    "notification-worker": ["NotificationPreferences", "NotificationSend"],
+    "identity-provider": ["IdentityToken", "IdentityUserInfo"],
+    "inventory-service": ["InventoryAvailability"],
+    "search-service": ["SearchQuery", "StoreLocator"],
+}
+
+
+def contract_registry() -> dict:
+    contracts = {}
+    for name, spec in CON_DETAILED.items():
+        contracts[name] = spec
+    for producer, names in CON_EVENTS.items():
+        for name in names:
+            contracts[name] = {"kind": "event", "format": "protobuf", "producer": producer, "version": "v1",
+                               "fields": [_pf("id", "string", 1), _pf("occurred_at", "string", 2)]}
+    for producer, names in CON_APIS.items():
+        for name in names:
+            contracts[name] = {"kind": "api", "format": "openapi", "producer": producer, "version": "v1",
+                               "fields": [_af("id", "string", "request", True), _af("id", "string", "response")]}
+    return {"as_of": CON_AS_OF, "contracts": contracts}
+
+
+CON_CHANGES = [   # contract changes in open pull requests, as the proposed schema
+    {"id": "CC-101", "contract": "PointsAccrued", "from_version": "v2", "to_version": "v3",
+     "release": "loyalty-ledger v3.8", "change": "CHG0030601", "pr": "PR #334", "title": "PointsAccrued v3: points, expiry",
+     "fields": [_pf("member_id", "string", 1), _pf("accrual_id", "string", 2), _pf("reason", "string", 4),
+                _pf("occurred_at", "string", 5), _pf("points", "int64", 6, renamed_from="pts"),
+                _pf("expiry_at", "string", 7, optional=True)]},
+    {"id": "CC-102", "contract": "MemberProfile", "from_version": "v1.4", "to_version": "v1.5",
+     "release": "membership-api v2.15", "change": "", "pr": "PR #512", "title": "MemberProfile: preferred language",
+     "fields": [_af("member_id", "string", "request", True), _af("member_id", "string", "response"),
+                _af("tier", "string", "response"), _af("status", "string", "response"),
+                _af("joined_on", "string", "response"), _af("preferred_language", "string", "response")]},
+    {"id": "CC-103", "contract": "OrderPlaced", "from_version": "v4", "to_version": "v5",
+     "release": "order-service v5.2", "change": "", "pr": "PR #208", "title": "OrderPlaced v5: sales channel",
+     "fields": [_pf("order_id", "string", 1), _pf("member_id", "string", 2), _pf("total", "int64", 3),
+                _pf("currency", "string", 4), _pf("placed_at", "string", 5),
+                _pf("channel", "string", 6, optional=True)]},
+]
+
+# What each consumer read in the last 7 days, from distributed traces (last seen, messages or calls).
+# partner-gateway sends no traces, so its use of PointsAccrued is unknown. membership-api reads
+# PointsAccrued but the catalogue does not list it as a consumer.
+CON_TRACES = [
+    {"consumer": "promotion-engine", "contract": "PointsAccrued", "version": "v2", "last_seen": "2026-11-16",
+     "count": 412880, "fields": ["member_id", "pts", "reason", "occurred_at"]},
+    {"consumer": "notification-worker", "contract": "PointsAccrued", "version": "v2", "last_seen": "2026-11-16",
+     "count": 398120, "fields": ["member_id", "pts"]},
+    {"consumer": "data-warehouse", "contract": "PointsAccrued", "version": "v2", "last_seen": "2026-11-16",
+     "count": 415002, "fields": ["member_id", "accrual_id", "reason", "occurred_at"]},
+    {"consumer": "membership-api", "contract": "PointsAccrued", "version": "v2", "last_seen": "2026-11-15",
+     "count": 9840, "fields": ["member_id", "occurred_at"]},
+    {"consumer": "loyalty-ledger", "contract": "MemberProfile", "version": "v1.4", "last_seen": "2026-11-16",
+     "count": 1204330, "fields": ["member_id", "tier", "status"]},
+    {"consumer": "partner-gateway", "contract": "MemberProfile", "version": "v1.4", "last_seen": "2026-11-16",
+     "count": 88410, "fields": ["member_id", "tier"]},
+    {"consumer": "loyalty-ledger", "contract": "OrderPlaced", "version": "v4", "last_seen": "2026-11-16",
+     "count": 233410, "fields": ["order_id", "member_id", "total", "currency"]},
+    {"consumer": "notification-worker", "contract": "OrderPlaced", "version": "v4", "last_seen": "2026-11-16",
+     "count": 231977, "fields": ["order_id", "member_id"]},
+    {"consumer": "data-warehouse", "contract": "OrderPlaced", "version": "v4", "last_seen": "2026-11-16",
+     "count": 233502, "fields": ["order_id", "member_id", "total", "currency", "placed_at"]},
+]
+
+# Consumer contract tests in CI, each with the fields it asserts on. The catalogue says
+# notification-worker has one for PointsAccrued; CI has none.
+_CON_TESTED = [   # other contracts with one consumer test each (21 + the 3 above = 24 of 58)
+    ("PointsRedeemed", "promotion-engine"), ("PointsExpired", "notification-worker"), ("MemberEnrolled", "loyalty-ledger"),
+    ("MemberTierChanged", "promotion-engine"), ("ConsentUpdated", "notification-worker"), ("OrderShipped", "notification-worker"),
+    ("OrderRefunded", "loyalty-ledger"), ("PaymentCaptured", "order-service"), ("PaymentFailed", "order-service"),
+    ("CouponRedeemed", "loyalty-ledger"), ("RewardRedeemed", "loyalty-ledger"), ("LoginFailed", "membership-api"),
+    ("LedgerBalance", "membership-api"), ("PointsTransfer", "partner-gateway"), ("TierRules", "loyalty-ledger"),
+    ("PromotionEligibility", "order-service"), ("CouponValidate", "order-service"), ("RewardOrder", "membership-api"),
+    ("OrderStatus", "notification-worker"), ("PaymentIntent", "order-service"), ("IdentityToken", "membership-api"),
+]
+
+
+def contract_tests() -> list[dict]:
+    tests = [
+        {"consumer": "promotion-engine", "contract": "PointsAccrued", "fields": ["member_id", "pts"]},
+        {"consumer": "data-warehouse", "contract": "PointsAccrued", "fields": ["member_id", "accrual_id", "occurred_at"]},
+        {"consumer": "loyalty-ledger", "contract": "MemberProfile", "fields": ["member_id", "tier"]},
+        {"consumer": "loyalty-ledger", "contract": "OrderPlaced", "fields": ["order_id", "total"]},
+        {"consumer": "data-warehouse", "contract": "OrderPlaced", "fields": ["order_id", "placed_at"]},
+    ]
+    tests += [{"consumer": c, "contract": k, "fields": ["id"]} for k, c in _CON_TESTED]
+    return [{"id": f"CT-{n:03d}", **t} for n, t in enumerate(tests, start=1)]
+
+
+CONTRACT_LABELS = {   # written by hand from the scenario; never read by the check
+    "classification": {"CC-101": "breaking", "CC-102": "non_breaking", "CC-103": "non_breaking"},
+    "breaking_fields": [["PointsAccrued", "pts", "renamed"]],
+    "impacts": {"PointsAccrued": {"promotion-engine": "test_fails", "notification-worker": "breaks_silently",
+                                  "partner-gateway": "unknown", "data-warehouse": "safe", "membership-api": "safe"}},
+    "undeclared": [["PointsAccrued", "membership-api"]],
+    "catalogue_drift": [["PointsAccrued", "notification-worker"]],
+    "no_owner": ["data-warehouse"],
+    "notices": ["NOTICE-PointsAccrued-notification-worker", "NOTICE-PointsAccrued-partner-gateway",
+                "NOTICE-PointsAccrued-promotion-engine"],
+}
+
+
+def write_contracts() -> None:
+    CON.mkdir(parents=True, exist_ok=True)
+    _write(CON / "registry.json", {"_meta": META, **contract_registry()})
+    _write(CON / "proposed_changes.json", {"_meta": META, "changes": CON_CHANGES})
+    _write(CON / "traces.json", {"_meta": META, "to": "2026-11-16", "reads": CON_TRACES})
+    _write(CON / "contract_tests.json", {"_meta": META, "tests": contract_tests()})
+    _write(CON / "labels.json", {"_meta": META, **CONTRACT_LABELS})
+
+
 def requirement_document(req: dict) -> str:
     """The same requirement as a document a product lead would write. Use case 3 can start from either."""
     nfr_names = {n["id"]: n["name"] for n in req["nfrs"]}
@@ -1432,6 +1602,7 @@ def main() -> None:
     _write(SHARED / "team_directory.json", {"_meta": META, **TEAM_DIRECTORY})
     write_capacity()
     write_dr()
+    write_contracts()
     for table, rows in SERVICENOW.items():
         _write(SHARED / "servicenow" / f"{table}.json", {"_meta": META, "result": rows})
     for folder, builders in (("incidents", (inc_0987, inc_1011, inc_0995, inc_1003, inc_1019, inc_1024, inc_1039, inc_1036)),

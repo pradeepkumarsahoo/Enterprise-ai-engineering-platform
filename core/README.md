@@ -36,6 +36,7 @@ use-cases/
   finops/                      ecc-finops       · use case 5
   capacity-planning/           ecc-capacity     · use case 6
   resilience-dr/               ecc-dr           · use case 7
+  api-contracts/               ecc-contracts    · use case 8
     README.md                  what it does, commands, settings, code map
     pyproject.toml             depends on ecc-core only
     src/ecc_<name>/            the package; __init__.py declares USE_CASE
@@ -67,6 +68,7 @@ python ecc.py change assess
 python ecc.py finops analyse
 python ecc.py capacity forecast
 python ecc.py dr check
+python ecc.py contracts check
 python -m pytest                             # every package's tests, no network
 ```
 
@@ -75,7 +77,7 @@ Each use case's README lists its commands.
 **Install as packages** (optional), then use `ecc` instead of `python ecc.py`:
 
 ```bash
-pip install -e core -e use-cases/incident-investigation -e use-cases/knowledge-runbooks -e use-cases/architecture-adlc -e use-cases/change-risk -e use-cases/finops \n            -e use-cases/capacity-planning -e use-cases/resilience-dr
+pip install -e core -e use-cases/incident-investigation -e use-cases/knowledge-runbooks -e use-cases/architecture-adlc -e use-cases/change-risk -e use-cases/finops \n            -e use-cases/capacity-planning -e use-cases/resilience-dr -e use-cases/api-contracts
 pip install -e "core[claude]"                # only for provider = "claude"
 ```
 

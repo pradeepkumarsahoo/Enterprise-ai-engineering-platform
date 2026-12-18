@@ -1,0 +1,1157 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "as_of": "2026-11-17",
+  "contracts": {
+    "PointsAccrued": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "loyalty-ledger",
+      "version": "v2",
+      "file": "points_accrued.proto",
+      "fields": [
+        {
+          "name": "member_id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "accrual_id",
+          "type": "string",
+          "number": 2
+        },
+        {
+          "name": "pts",
+          "type": "int64",
+          "number": 3
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "number": 4
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 5
+        }
+      ]
+    },
+    "MemberProfile": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "membership-api",
+      "version": "v1.4",
+      "file": "member_profile.yaml",
+      "fields": [
+        {
+          "name": "member_id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        },
+        {
+          "name": "tier",
+          "type": "string",
+          "in": "response",
+          "required": false
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "in": "response",
+          "required": false
+        },
+        {
+          "name": "joined_on",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "OrderPlaced": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "order-service",
+      "version": "v4",
+      "file": "order_placed.proto",
+      "fields": [
+        {
+          "name": "order_id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "number": 2
+        },
+        {
+          "name": "total",
+          "type": "int64",
+          "number": 3
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "number": 4
+        },
+        {
+          "name": "placed_at",
+          "type": "string",
+          "number": 5
+        }
+      ]
+    },
+    "PointsRedeemed": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "loyalty-ledger",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "PointsExpired": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "loyalty-ledger",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "PointsAdjusted": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "loyalty-ledger",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "MemberEnrolled": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "membership-api",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "MemberTierChanged": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "membership-api",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "MemberMerged": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "membership-api",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "MemberDeleted": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "membership-api",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "ConsentUpdated": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "membership-api",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "OrderShipped": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "order-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "OrderCancelled": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "order-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "OrderRefunded": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "order-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "PaymentAuthorised": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "payment-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "PaymentCaptured": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "payment-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "PaymentFailed": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "payment-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "RefundIssued": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "payment-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "PromotionStarted": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "promotion-engine",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "PromotionEnded": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "promotion-engine",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "CouponIssued": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "promotion-engine",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "CouponRedeemed": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "promotion-engine",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "RewardRedeemed": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "rewards-catalogue",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "RewardStockChanged": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "rewards-catalogue",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "NotificationSent": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "notification-worker",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "NotificationBounced": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "notification-worker",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "PartnerTransactionPosted": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "partner-gateway",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "PartnerSettlementClosed": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "partner-gateway",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "InventoryReserved": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "inventory-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "InventoryReleased": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "inventory-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "SearchIndexed": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "search-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "LoginSucceeded": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "identity-provider",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "LoginFailed": {
+      "kind": "event",
+      "format": "protobuf",
+      "producer": "identity-provider",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "number": 1
+        },
+        {
+          "name": "occurred_at",
+          "type": "string",
+          "number": 2
+        }
+      ]
+    },
+    "LedgerBalance": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "loyalty-ledger",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "LedgerTransactions": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "loyalty-ledger",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "PointsTransfer": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "loyalty-ledger",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "TierRules": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "membership-api",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "MemberCards": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "membership-api",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "ConsentRecord": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "membership-api",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "PromotionsList": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "promotion-engine",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "PromotionEligibility": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "promotion-engine",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "CouponValidate": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "promotion-engine",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "RewardsCatalogue": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "rewards-catalogue",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "RewardOrder": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "rewards-catalogue",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "OrderStatus": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "order-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "OrderHistory": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "order-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "PaymentIntent": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "payment-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "RefundRequest": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "payment-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "PartnerAccrual": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "partner-gateway",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "PartnerBalance": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "partner-gateway",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "PartnerSettlement": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "partner-gateway",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "NotificationPreferences": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "notification-worker",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "NotificationSend": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "notification-worker",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "IdentityToken": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "identity-provider",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "IdentityUserInfo": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "identity-provider",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "InventoryAvailability": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "inventory-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "SearchQuery": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "search-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    },
+    "StoreLocator": {
+      "kind": "api",
+      "format": "openapi",
+      "producer": "search-service",
+      "version": "v1",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "in": "request",
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "in": "response",
+          "required": false
+        }
+      ]
+    }
+  }
+}
