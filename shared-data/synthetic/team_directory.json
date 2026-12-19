@@ -51,6 +51,16 @@
       "team": "FinOps",
       "role": "finops-analyst",
       "active": true
+    },
+    "maya.lead": {
+      "team": "Data platform",
+      "role": "engineering-lead",
+      "active": true
+    },
+    "omar.data": {
+      "team": "Data platform",
+      "role": "engineer",
+      "active": true
     }
   }
 }

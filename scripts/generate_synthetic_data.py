@@ -38,6 +38,7 @@ Writes, under the repository root:
     use-cases/capacity-planning/data/synthetic/                 weekly peaks, capacity, promotions calendar, labels
     use-cases/resilience-dr/data/synthetic/                     recovery targets, drill records, DR plans, platform inventory, labels
     use-cases/api-contracts/data/synthetic/                     schema registry, proposed contract changes, traces, contract tests, labels
+    use-cases/data-pipelines/data/synthetic/                    pipeline catalogue and lineage, runs with row-count history, change records, labels
 
 JSON files carry a "_meta" block with the author and generator; readers ignore it.
 """
@@ -1082,6 +1083,8 @@ TEAM_DIRECTORY = {   # from the HR feed and team directory: who is in which team
         "jo.lead": {"team": "Commerce", "role": "engineering-lead", "active": False, "left_on": "2026-10-31"},
         "noor.lead": {"team": "Platform", "role": "engineering-lead", "active": True},
         "finley.finops": {"team": "FinOps", "role": "finops-analyst", "active": True},
+        "maya.lead": {"team": "Data platform", "role": "engineering-lead", "active": True},
+        "omar.data": {"team": "Data platform", "role": "engineer", "active": True},
     },
 }
 
@@ -1541,6 +1544,160 @@ def write_contracts() -> None:
     _write(CON / "labels.json", {"_meta": META, **CONTRACT_LABELS})
 
 
+# ---------------------------------------------------------------- use case 9: data pipelines
+# Matches the prototype screen: 37 pipelines with 412 quality checks; points_liability_daily lost 38%
+# of its rows because ledger_extract_eu2 skipped its 02:10 run after a credential rotation
+# (CHG-2233), and EU-2 holds 37% of ledger rows. campaign_attribution is late with no traceable
+# cause; member_profile_snapshot has 12% null countries after a membership-api release.
+PIP = REPO / "use-cases" / "data-pipelines" / "data" / "synthetic"
+PIP_AS_OF = "2026-11-17T07:15:00Z"
+PIP_DAY = "2026-11-17"
+
+
+def _chk(pipeline: str, kind: str, **kw) -> dict:
+    return {"id": f"{pipeline}.{kind}" + (f".{kw['column']}" if "column" in kw else ""), "kind": kind, **kw}
+
+
+def _std(name: str, columns: list[str], nulls: dict) -> list[dict]:
+    """freshness, volume and schema, plus a null-rate check per column in nulls (column -> limit)."""
+    return ([_chk(name, "freshness"), _chk(name, "volume"), _chk(name, "schema", columns=columns)]
+            + [_chk(name, "nulls", column=c, limit=lim) for c, lim in nulls.items()])
+
+
+_LEDGER_COLS = ["accrual_id", "member_id", "points", "region", "occurred_at"]
+PIP_DETAILED = {
+    "ledger_events_raw": {"owner": "Data platform", "kind": "stream", "schedule": {"type": "stream", "max_age_min": 15},
+                          "upstream": ["loyalty-ledger"], "credential": "ledger-stream-reader", "feeds": [],
+                          "checks": _std("ledger_events_raw", _LEDGER_COLS, {})},
+    **{f"ledger_extract_eu{n}": {"owner": "Data platform", "kind": "extract", "region": f"EU-{n}",
+                                 "schedule": {"type": "daily", "due": "03:00"}, "upstream": ["loyalty-ledger"],
+                                 "credential": f"ledger-eu{n}-reader", "feeds": [],
+                                 "checks": _std(f"ledger_extract_eu{n}", _LEDGER_COLS, {})} for n in (1, 2, 3)},
+    "points_liability_daily": {"owner": "Data platform", "kind": "transform", "schedule": {"type": "daily", "due": "06:00"},
+                               "upstream": ["ledger_extract_eu1", "ledger_extract_eu2", "ledger_extract_eu3"],
+                               "credential": "warehouse-writer", "feeds": ["finance_points_liability"],
+                               "checks": _std("points_liability_daily", ["member_id", "points", "region", "as_of"],
+                                              {"member_id": 0.0})
+                               + [_chk("points_liability_daily", "completeness", column="region",
+                                       expected=["EU-1", "EU-2", "EU-3"])]},
+    "campaign_attribution": {"owner": "Loyalty analytics", "kind": "transform", "schedule": {"type": "hourly", "max_age_min": 120},
+                             "upstream": ["ledger_events_raw", "promotion-engine"], "credential": "campaign-reader",
+                             "feeds": ["campaign_dashboard"],
+                             "checks": _std("campaign_attribution", ["campaign_id", "member_id", "points"], {})},
+    "member_profile_snapshot": {"owner": "Membership & Identity", "kind": "extract", "schedule": {"type": "daily", "due": "04:00"},
+                                "upstream": ["membership-api"], "credential": "membership-reader", "feeds": ["segmentation"],
+                                "checks": _std("member_profile_snapshot", ["member_id", "country", "tier", "joined_on"],
+                                               {"country": 0.01, "member_id": 0.0})},
+}
+PIP_FILLER = [   # healthy pipelines; the first 8 read ledger_events_raw (so it feeds 9 pipelines)
+    "ledger_balances_daily", "points_expiry_forecast", "tier_membership_daily", "redemption_facts", "accrual_facts_hourly",
+    "partner_accruals_daily", "member_activity_daily", "fraud_signals_hourly", "partner_settlement_daily",
+    "order_facts_daily", "payment_facts_daily", "refund_facts_daily", "coupon_redemptions", "promotion_performance",
+    "reward_stock_daily", "reward_orders_daily", "notification_delivery", "email_engagement", "push_engagement",
+    "churn_features", "ltv_features", "store_sales_daily", "inventory_snapshot", "search_queries_daily",
+    "identity_logins_daily", "consent_snapshot", "finance_gl_export", "finance_revenue_daily", "ops_sla_daily",
+    "data_quality_scorecard",
+]
+_FILLER_SOURCES = ["order-service", "payment-service", "promotion-engine", "rewards-catalogue", "notification-worker",
+                   "membership-api", "inventory-service", "search-service", "identity-provider"]
+PIP_SOURCES = {
+    "loyalty-ledger": {"kind": "database", "owner": "Loyalty", "region_share": {"EU-1": 0.41, "EU-2": 0.37, "EU-3": 0.22}},
+    **{s: {"kind": "database", "owner": "various"} for s in _FILLER_SOURCES},
+}
+PIP_REPORTS = {
+    "finance_points_liability": {"name": "Finance points-liability report", "owner": "Finance", "due": "08:00"},
+    "campaign_dashboard": {"name": "Campaign dashboard", "owner": "Loyalty", "due": "hourly"},
+    "segmentation": {"name": "Segmentation", "owner": "Marketing", "due": "09:00"},
+}
+
+
+def pipeline_catalogue() -> dict:
+    pipelines = dict(PIP_DETAILED)
+    for i, name in enumerate(PIP_FILLER):
+        cols = [f"c{n:02d}" for n in range(1, 11 if i >= 3 else 10)]       # 3 pipelines have 9 null checks, the rest 10
+        pipelines[name] = {"owner": "Data platform" if i % 2 == 0 else "Loyalty analytics", "kind": "transform",
+                           "schedule": {"type": "daily", "due": "05:00"},
+                           "upstream": ["ledger_events_raw"] if i < 8 else [_FILLER_SOURCES[i % len(_FILLER_SOURCES)]],
+                           "credential": "warehouse-writer", "feeds": [],
+                           "checks": _std(name, ["id"] + cols, {c: 0.01 for c in cols})}
+    return {"as_of": PIP_AS_OF, "pipelines": pipelines, "sources": PIP_SOURCES, "reports": PIP_REPORTS}
+
+
+def _history(rng: random.Random, median: int) -> list[int]:
+    return [round(median * (1 + rng.uniform(-0.04, 0.04))) for _ in range(28)]
+
+
+def _ok(start: str, end: str, rows: int, columns: list[str], **kw) -> dict:
+    return {"started": f"{PIP_DAY}T{start}:00Z", "finished": f"{PIP_DAY}T{end}:00Z", "status": "success", "rows": rows,
+            "columns": columns, **kw}
+
+
+def pipeline_runs() -> dict:
+    rng = random.Random(9)
+    history, runs = {}, {}
+    for name, rows in (("ledger_events_raw", 52000), ("ledger_extract_eu1", 410000), ("ledger_extract_eu2", 370000),
+                       ("ledger_extract_eu3", 220000), ("points_liability_daily", 1000000),
+                       ("campaign_attribution", 18000), ("member_profile_snapshot", 2400000)):
+        history[name] = _history(rng, rows)
+    med = lambda n: sorted(history[n])[14]   # noqa: E731  (upper median of 28)
+    runs["ledger_events_raw"] = [_ok("07:00", "07:12", med("ledger_events_raw"), _LEDGER_COLS)]
+    runs["ledger_extract_eu1"] = [_ok("02:10", "02:31", med("ledger_extract_eu1"), _LEDGER_COLS)]
+    runs["ledger_extract_eu2"] = [{"started": f"{PIP_DAY}T02:10:00Z", "finished": None, "status": "skipped", "rows": 0,
+                                   "columns": [], "error": "source connection failed: credentials rejected for "
+                                                           "ledger-eu2-reader"}]
+    runs["ledger_extract_eu3"] = [_ok("02:10", "02:24", med("ledger_extract_eu3"), _LEDGER_COLS)]
+    eu1 = med("ledger_extract_eu1")
+    total = round(med("points_liability_daily") * 0.62)
+    runs["points_liability_daily"] = [_ok("05:00", "05:22", total, ["member_id", "points", "region", "as_of"],
+                                          partitions={"EU-1": eu1, "EU-3": total - eu1}, null_rates={"member_id": 0.0})]
+    runs["campaign_attribution"] = [_ok("04:00", "04:12", med("campaign_attribution"), ["campaign_id", "member_id", "points"]),
+                                    {"started": f"{PIP_DAY}T05:00:00Z", "finished": None, "status": "running", "rows": 0,
+                                     "columns": []}]
+    runs["member_profile_snapshot"] = [_ok("03:00", "03:40", med("member_profile_snapshot"),
+                                           ["member_id", "country", "tier", "joined_on"],
+                                           null_rates={"country": 0.12, "member_id": 0.0})]
+    for i, name in enumerate(PIP_FILLER):
+        median = rng.randrange(20000, 900000)
+        history[name] = _history(rng, median)
+        cols = [f"c{n:02d}" for n in range(1, 11 if i >= 3 else 10)]
+        runs[name] = [_ok("04:00", f"04:{10 + i:02d}", round(sorted(history[name])[14] * (1 + rng.uniform(-0.05, 0.05))),
+                          ["id"] + cols, null_rates={c: round(rng.uniform(0, 0.004), 4) for c in cols})]
+    return {"as_of": PIP_AS_OF, "runs": runs, "history_days": 28, "history": history}
+
+
+PIP_CHANGES = [   # change records, newest last; only CHG-2233 and CHG-2228 reach a failing pipeline's lineage
+    {"id": "CHG-2219", "at": "2026-11-14T09:30:00Z", "type": "credential_rotation", "target": "ledger-eu1-reader",
+     "summary": "Rotate the ledger EU-1 read credential"},
+    {"id": "CHG-2228", "at": "2026-11-16T15:05:00Z", "type": "deploy", "target": "membership-api", "touches": ["country"],
+     "summary": "membership-api v2.15: country made optional on the sign-up form"},
+    {"id": "CHG-2231", "at": "2026-11-16T19:20:00Z", "type": "config", "target": "search-service",
+     "summary": "search-service index refresh interval"},
+    {"id": "CHG-2233", "at": "2026-11-16T23:40:00Z", "type": "credential_rotation", "target": "ledger-eu2-reader",
+     "summary": "Rotate the ledger EU-2 read credential"},
+]
+
+PIPELINE_LABELS = {   # written by hand from the scenario; never read by the check
+    "status": {"points_liability_daily": "failed", "ledger_extract_eu2": "failed", "campaign_attribution": "late",
+               "member_profile_snapshot": "failing", "ledger_events_raw": "healthy", "ledger_extract_eu1": "healthy",
+               "ledger_extract_eu3": "healthy", "finance_gl_export": "healthy"},
+    "failing_checks": ["campaign_attribution.freshness", "ledger_extract_eu2.freshness",
+                       "member_profile_snapshot.nulls.country", "points_liability_daily.completeness.region",
+                       "points_liability_daily.volume"],
+    "causes": {"points_liability_daily": ["ledger_extract_eu2", "CHG-2233"], "ledger_extract_eu2": ["ledger_extract_eu2", "CHG-2233"],
+               "member_profile_snapshot": ["membership-api", "CHG-2228"], "campaign_attribution": None},
+    "reports": ["campaign_dashboard", "finance_points_liability", "segmentation"],
+    "reruns": ["ledger_extract_eu2", "points_liability_daily"],
+}
+
+
+def write_pipelines() -> None:
+    PIP.mkdir(parents=True, exist_ok=True)
+    _write(PIP / "catalogue.json", {"_meta": META, **pipeline_catalogue()})
+    _write(PIP / "runs.json", {"_meta": META, **pipeline_runs()})
+    _write(PIP / "changes.json", {"_meta": META, "changes": PIP_CHANGES})
+    _write(PIP / "labels.json", {"_meta": META, **PIPELINE_LABELS})
+
+
 def requirement_document(req: dict) -> str:
     """The same requirement as a document a product lead would write. Use case 3 can start from either."""
     nfr_names = {n["id"]: n["name"] for n in req["nfrs"]}
@@ -1603,6 +1760,7 @@ def main() -> None:
     write_capacity()
     write_dr()
     write_contracts()
+    write_pipelines()
     for table, rows in SERVICENOW.items():
         _write(SHARED / "servicenow" / f"{table}.json", {"_meta": META, "result": rows})
     for folder, builders in (("incidents", (inc_0987, inc_1011, inc_0995, inc_1003, inc_1019, inc_1024, inc_1039, inc_1036)),

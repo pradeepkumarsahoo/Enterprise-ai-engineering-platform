@@ -1,0 +1,40 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "changes": [
+    {
+      "id": "CHG-2219",
+      "at": "2026-11-14T09:30:00Z",
+      "type": "credential_rotation",
+      "target": "ledger-eu1-reader",
+      "summary": "Rotate the ledger EU-1 read credential"
+    },
+    {
+      "id": "CHG-2228",
+      "at": "2026-11-16T15:05:00Z",
+      "type": "deploy",
+      "target": "membership-api",
+      "touches": [
+        "country"
+      ],
+      "summary": "membership-api v2.15: country made optional on the sign-up form"
+    },
+    {
+      "id": "CHG-2231",
+      "at": "2026-11-16T19:20:00Z",
+      "type": "config",
+      "target": "search-service",
+      "summary": "search-service index refresh interval"
+    },
+    {
+      "id": "CHG-2233",
+      "at": "2026-11-16T23:40:00Z",
+      "type": "credential_rotation",
+      "target": "ledger-eu2-reader",
+      "summary": "Rotate the ledger EU-2 read credential"
+    }
+  ]
+}
