@@ -1,0 +1,48 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "status": {
+    "points_liability_daily": "failed",
+    "ledger_extract_eu2": "failed",
+    "campaign_attribution": "late",
+    "member_profile_snapshot": "failing",
+    "ledger_events_raw": "healthy",
+    "ledger_extract_eu1": "healthy",
+    "ledger_extract_eu3": "healthy",
+    "finance_gl_export": "healthy"
+  },
+  "failing_checks": [
+    "campaign_attribution.freshness",
+    "ledger_extract_eu2.freshness",
+    "member_profile_snapshot.nulls.country",
+    "points_liability_daily.completeness.region",
+    "points_liability_daily.volume"
+  ],
+  "causes": {
+    "points_liability_daily": [
+      "ledger_extract_eu2",
+      "CHG-2233"
+    ],
+    "ledger_extract_eu2": [
+      "ledger_extract_eu2",
+      "CHG-2233"
+    ],
+    "member_profile_snapshot": [
+      "membership-api",
+      "CHG-2228"
+    ],
+    "campaign_attribution": null
+  },
+  "reports": [
+    "campaign_dashboard",
+    "finance_points_liability",
+    "segmentation"
+  ],
+  "reruns": [
+    "ledger_extract_eu2",
+    "points_liability_daily"
+  ]
+}

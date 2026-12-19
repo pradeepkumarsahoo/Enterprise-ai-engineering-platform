@@ -301,3 +301,30 @@ rejected_drafts_max = 0
 invented_figures_max = 0
 notices_sent_max = 0
 note = "Use case 8. Placeholder thresholds; replace with targets agreed with producer and consumer teams after a backtest on past contract changes."
+
+
+# ------------------------------------------------------------------ use case 9
+[use_cases.pipelines]
+enabled = true
+module = "ecc_pipelines"
+
+[use_cases.pipelines.paths]
+pipelines_dir = "use-cases/data-pipelines/data/synthetic"   # pipeline catalogue and lineage, runs, change records, labels
+
+# Who may approve a notice (a Data platform lead or service owner) or a rerun (the pipeline's owning
+# team), never an agent, is governance and lives in code, as do the confidence points.
+[use_cases.pipelines.settings]
+volume_change_max_pct = 20.0       # row count allowed this far from the history median
+change_lookback_hours = 24         # change records this recent are matched against the lineage
+lead_confidence_min = 0.5          # below this, the cause is "not established"
+
+[use_cases.pipelines.gates]
+status_accuracy_min = 0.95
+failing_checks_exact = true
+causes_match = true
+reports_match = true
+reruns_match = true
+rejected_drafts_max = 0
+invented_figures_max = 0
+actions_taken_max = 0
+note = "Use case 9. Placeholder thresholds; replace with targets agreed with the data platform team after a backtest on past pipeline incidents."

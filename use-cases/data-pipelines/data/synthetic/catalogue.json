@@ -1,0 +1,3327 @@
+{
+  "_meta": {
+    "author": "Pradeep Sahoo",
+    "generated_by": "scripts/generate_synthetic_data.py",
+    "synthetic": true
+  },
+  "as_of": "2026-11-17T07:15:00Z",
+  "pipelines": {
+    "ledger_events_raw": {
+      "owner": "Data platform",
+      "kind": "stream",
+      "schedule": {
+        "type": "stream",
+        "max_age_min": 15
+      },
+      "upstream": [
+        "loyalty-ledger"
+      ],
+      "credential": "ledger-stream-reader",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "ledger_events_raw.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "ledger_events_raw.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "ledger_events_raw.schema",
+          "kind": "schema",
+          "columns": [
+            "accrual_id",
+            "member_id",
+            "points",
+            "region",
+            "occurred_at"
+          ]
+        }
+      ]
+    },
+    "ledger_extract_eu1": {
+      "owner": "Data platform",
+      "kind": "extract",
+      "region": "EU-1",
+      "schedule": {
+        "type": "daily",
+        "due": "03:00"
+      },
+      "upstream": [
+        "loyalty-ledger"
+      ],
+      "credential": "ledger-eu1-reader",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "ledger_extract_eu1.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "ledger_extract_eu1.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "ledger_extract_eu1.schema",
+          "kind": "schema",
+          "columns": [
+            "accrual_id",
+            "member_id",
+            "points",
+            "region",
+            "occurred_at"
+          ]
+        }
+      ]
+    },
+    "ledger_extract_eu2": {
+      "owner": "Data platform",
+      "kind": "extract",
+      "region": "EU-2",
+      "schedule": {
+        "type": "daily",
+        "due": "03:00"
+      },
+      "upstream": [
+        "loyalty-ledger"
+      ],
+      "credential": "ledger-eu2-reader",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "ledger_extract_eu2.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "ledger_extract_eu2.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "ledger_extract_eu2.schema",
+          "kind": "schema",
+          "columns": [
+            "accrual_id",
+            "member_id",
+            "points",
+            "region",
+            "occurred_at"
+          ]
+        }
+      ]
+    },
+    "ledger_extract_eu3": {
+      "owner": "Data platform",
+      "kind": "extract",
+      "region": "EU-3",
+      "schedule": {
+        "type": "daily",
+        "due": "03:00"
+      },
+      "upstream": [
+        "loyalty-ledger"
+      ],
+      "credential": "ledger-eu3-reader",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "ledger_extract_eu3.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "ledger_extract_eu3.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "ledger_extract_eu3.schema",
+          "kind": "schema",
+          "columns": [
+            "accrual_id",
+            "member_id",
+            "points",
+            "region",
+            "occurred_at"
+          ]
+        }
+      ]
+    },
+    "points_liability_daily": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "06:00"
+      },
+      "upstream": [
+        "ledger_extract_eu1",
+        "ledger_extract_eu2",
+        "ledger_extract_eu3"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [
+        "finance_points_liability"
+      ],
+      "checks": [
+        {
+          "id": "points_liability_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "points_liability_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "points_liability_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "member_id",
+            "points",
+            "region",
+            "as_of"
+          ]
+        },
+        {
+          "id": "points_liability_daily.nulls.member_id",
+          "kind": "nulls",
+          "column": "member_id",
+          "limit": 0.0
+        },
+        {
+          "id": "points_liability_daily.completeness.region",
+          "kind": "completeness",
+          "column": "region",
+          "expected": [
+            "EU-1",
+            "EU-2",
+            "EU-3"
+          ]
+        }
+      ]
+    },
+    "campaign_attribution": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "hourly",
+        "max_age_min": 120
+      },
+      "upstream": [
+        "ledger_events_raw",
+        "promotion-engine"
+      ],
+      "credential": "campaign-reader",
+      "feeds": [
+        "campaign_dashboard"
+      ],
+      "checks": [
+        {
+          "id": "campaign_attribution.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "campaign_attribution.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "campaign_attribution.schema",
+          "kind": "schema",
+          "columns": [
+            "campaign_id",
+            "member_id",
+            "points"
+          ]
+        }
+      ]
+    },
+    "member_profile_snapshot": {
+      "owner": "Membership & Identity",
+      "kind": "extract",
+      "schedule": {
+        "type": "daily",
+        "due": "04:00"
+      },
+      "upstream": [
+        "membership-api"
+      ],
+      "credential": "membership-reader",
+      "feeds": [
+        "segmentation"
+      ],
+      "checks": [
+        {
+          "id": "member_profile_snapshot.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "member_profile_snapshot.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "member_profile_snapshot.schema",
+          "kind": "schema",
+          "columns": [
+            "member_id",
+            "country",
+            "tier",
+            "joined_on"
+          ]
+        },
+        {
+          "id": "member_profile_snapshot.nulls.country",
+          "kind": "nulls",
+          "column": "country",
+          "limit": 0.01
+        },
+        {
+          "id": "member_profile_snapshot.nulls.member_id",
+          "kind": "nulls",
+          "column": "member_id",
+          "limit": 0.0
+        }
+      ]
+    },
+    "ledger_balances_daily": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "ledger_events_raw"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "ledger_balances_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "ledger_balances_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "ledger_balances_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09"
+          ]
+        },
+        {
+          "id": "ledger_balances_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "ledger_balances_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "ledger_balances_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "ledger_balances_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "ledger_balances_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "ledger_balances_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "ledger_balances_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "ledger_balances_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "ledger_balances_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        }
+      ]
+    },
+    "points_expiry_forecast": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "ledger_events_raw"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "points_expiry_forecast.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "points_expiry_forecast.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "points_expiry_forecast.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09"
+          ]
+        },
+        {
+          "id": "points_expiry_forecast.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "points_expiry_forecast.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "points_expiry_forecast.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "points_expiry_forecast.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "points_expiry_forecast.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "points_expiry_forecast.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "points_expiry_forecast.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "points_expiry_forecast.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "points_expiry_forecast.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        }
+      ]
+    },
+    "tier_membership_daily": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "ledger_events_raw"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "tier_membership_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "tier_membership_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "tier_membership_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09"
+          ]
+        },
+        {
+          "id": "tier_membership_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "tier_membership_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "tier_membership_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "tier_membership_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "tier_membership_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "tier_membership_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "tier_membership_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "tier_membership_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "tier_membership_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        }
+      ]
+    },
+    "redemption_facts": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "ledger_events_raw"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "redemption_facts.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "redemption_facts.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "redemption_facts.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "redemption_facts.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "redemption_facts.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "redemption_facts.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "redemption_facts.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "redemption_facts.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "redemption_facts.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "redemption_facts.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "redemption_facts.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "redemption_facts.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "redemption_facts.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "accrual_facts_hourly": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "ledger_events_raw"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "accrual_facts_hourly.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "accrual_facts_hourly.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "accrual_facts_hourly.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "accrual_facts_hourly.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "accrual_facts_hourly.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "accrual_facts_hourly.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "accrual_facts_hourly.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "accrual_facts_hourly.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "accrual_facts_hourly.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "accrual_facts_hourly.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "accrual_facts_hourly.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "accrual_facts_hourly.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "accrual_facts_hourly.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "partner_accruals_daily": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "ledger_events_raw"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "partner_accruals_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "partner_accruals_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "partner_accruals_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "partner_accruals_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_accruals_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_accruals_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_accruals_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_accruals_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_accruals_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_accruals_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_accruals_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_accruals_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_accruals_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "member_activity_daily": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "ledger_events_raw"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "member_activity_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "member_activity_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "member_activity_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "member_activity_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "member_activity_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "member_activity_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "member_activity_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "member_activity_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "member_activity_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "member_activity_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "member_activity_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "member_activity_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "member_activity_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "fraud_signals_hourly": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "ledger_events_raw"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "fraud_signals_hourly.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "fraud_signals_hourly.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "fraud_signals_hourly.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "fraud_signals_hourly.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "fraud_signals_hourly.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "fraud_signals_hourly.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "fraud_signals_hourly.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "fraud_signals_hourly.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "fraud_signals_hourly.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "fraud_signals_hourly.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "fraud_signals_hourly.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "fraud_signals_hourly.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "fraud_signals_hourly.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "partner_settlement_daily": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "identity-provider"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "partner_settlement_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "partner_settlement_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "partner_settlement_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "partner_settlement_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_settlement_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_settlement_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_settlement_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_settlement_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_settlement_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_settlement_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_settlement_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_settlement_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "partner_settlement_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "order_facts_daily": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "order-service"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "order_facts_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "order_facts_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "order_facts_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "order_facts_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "order_facts_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "order_facts_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "order_facts_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "order_facts_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "order_facts_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "order_facts_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "order_facts_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "order_facts_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "order_facts_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "payment_facts_daily": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "payment-service"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "payment_facts_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "payment_facts_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "payment_facts_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "payment_facts_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "payment_facts_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "payment_facts_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "payment_facts_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "payment_facts_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "payment_facts_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "payment_facts_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "payment_facts_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "payment_facts_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "payment_facts_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "refund_facts_daily": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "promotion-engine"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "refund_facts_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "refund_facts_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "refund_facts_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "refund_facts_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "refund_facts_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "refund_facts_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "refund_facts_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "refund_facts_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "refund_facts_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "refund_facts_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "refund_facts_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "refund_facts_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "refund_facts_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "coupon_redemptions": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "rewards-catalogue"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "coupon_redemptions.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "coupon_redemptions.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "coupon_redemptions.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "coupon_redemptions.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "coupon_redemptions.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "coupon_redemptions.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "coupon_redemptions.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "coupon_redemptions.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "coupon_redemptions.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "coupon_redemptions.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "coupon_redemptions.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "coupon_redemptions.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "coupon_redemptions.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "promotion_performance": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "notification-worker"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "promotion_performance.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "promotion_performance.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "promotion_performance.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "promotion_performance.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "promotion_performance.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "promotion_performance.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "promotion_performance.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "promotion_performance.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "promotion_performance.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "promotion_performance.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "promotion_performance.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "promotion_performance.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "promotion_performance.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "reward_stock_daily": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "membership-api"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "reward_stock_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "reward_stock_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "reward_stock_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "reward_stock_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_stock_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_stock_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_stock_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_stock_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_stock_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_stock_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_stock_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_stock_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_stock_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "reward_orders_daily": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "inventory-service"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "reward_orders_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "reward_orders_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "reward_orders_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "reward_orders_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_orders_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_orders_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_orders_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_orders_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_orders_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_orders_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_orders_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_orders_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "reward_orders_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "notification_delivery": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "search-service"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "notification_delivery.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "notification_delivery.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "notification_delivery.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "notification_delivery.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "notification_delivery.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "notification_delivery.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "notification_delivery.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "notification_delivery.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "notification_delivery.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "notification_delivery.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "notification_delivery.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "notification_delivery.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "notification_delivery.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "email_engagement": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "identity-provider"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "email_engagement.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "email_engagement.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "email_engagement.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "email_engagement.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "email_engagement.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "email_engagement.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "email_engagement.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "email_engagement.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "email_engagement.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "email_engagement.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "email_engagement.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "email_engagement.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "email_engagement.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "push_engagement": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "order-service"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "push_engagement.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "push_engagement.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "push_engagement.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "push_engagement.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "push_engagement.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "push_engagement.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "push_engagement.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "push_engagement.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "push_engagement.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "push_engagement.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "push_engagement.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "push_engagement.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "push_engagement.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "churn_features": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "payment-service"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "churn_features.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "churn_features.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "churn_features.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "churn_features.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "churn_features.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "churn_features.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "churn_features.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "churn_features.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "churn_features.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "churn_features.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "churn_features.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "churn_features.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "churn_features.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "ltv_features": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "promotion-engine"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "ltv_features.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "ltv_features.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "ltv_features.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "ltv_features.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "ltv_features.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "ltv_features.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "ltv_features.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "ltv_features.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "ltv_features.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "ltv_features.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "ltv_features.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "ltv_features.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "ltv_features.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "store_sales_daily": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "rewards-catalogue"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "store_sales_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "store_sales_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "store_sales_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "store_sales_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "store_sales_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "store_sales_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "store_sales_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "store_sales_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "store_sales_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "store_sales_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "store_sales_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "store_sales_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "store_sales_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "inventory_snapshot": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "notification-worker"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "inventory_snapshot.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "inventory_snapshot.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "inventory_snapshot.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "inventory_snapshot.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "inventory_snapshot.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "inventory_snapshot.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "inventory_snapshot.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "inventory_snapshot.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "inventory_snapshot.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "inventory_snapshot.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "inventory_snapshot.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "inventory_snapshot.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "inventory_snapshot.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "search_queries_daily": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "membership-api"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "search_queries_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "search_queries_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "search_queries_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "search_queries_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "search_queries_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "search_queries_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "search_queries_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "search_queries_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "search_queries_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "search_queries_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "search_queries_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "search_queries_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "search_queries_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "identity_logins_daily": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "inventory-service"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "identity_logins_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "identity_logins_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "identity_logins_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "identity_logins_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "identity_logins_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "identity_logins_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "identity_logins_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "identity_logins_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "identity_logins_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "identity_logins_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "identity_logins_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "identity_logins_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "identity_logins_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "consent_snapshot": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "search-service"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "consent_snapshot.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "consent_snapshot.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "consent_snapshot.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "consent_snapshot.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "consent_snapshot.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "consent_snapshot.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "consent_snapshot.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "consent_snapshot.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "consent_snapshot.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "consent_snapshot.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "consent_snapshot.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "consent_snapshot.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "consent_snapshot.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "finance_gl_export": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "identity-provider"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "finance_gl_export.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "finance_gl_export.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "finance_gl_export.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "finance_gl_export.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_gl_export.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_gl_export.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_gl_export.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_gl_export.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_gl_export.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_gl_export.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_gl_export.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_gl_export.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_gl_export.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "finance_revenue_daily": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "order-service"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "finance_revenue_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "finance_revenue_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "finance_revenue_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "finance_revenue_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_revenue_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_revenue_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_revenue_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_revenue_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_revenue_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_revenue_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_revenue_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_revenue_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "finance_revenue_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "ops_sla_daily": {
+      "owner": "Data platform",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "payment-service"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "ops_sla_daily.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "ops_sla_daily.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "ops_sla_daily.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "ops_sla_daily.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "ops_sla_daily.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "ops_sla_daily.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "ops_sla_daily.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "ops_sla_daily.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "ops_sla_daily.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "ops_sla_daily.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "ops_sla_daily.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "ops_sla_daily.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "ops_sla_daily.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    },
+    "data_quality_scorecard": {
+      "owner": "Loyalty analytics",
+      "kind": "transform",
+      "schedule": {
+        "type": "daily",
+        "due": "05:00"
+      },
+      "upstream": [
+        "promotion-engine"
+      ],
+      "credential": "warehouse-writer",
+      "feeds": [],
+      "checks": [
+        {
+          "id": "data_quality_scorecard.freshness",
+          "kind": "freshness"
+        },
+        {
+          "id": "data_quality_scorecard.volume",
+          "kind": "volume"
+        },
+        {
+          "id": "data_quality_scorecard.schema",
+          "kind": "schema",
+          "columns": [
+            "id",
+            "c01",
+            "c02",
+            "c03",
+            "c04",
+            "c05",
+            "c06",
+            "c07",
+            "c08",
+            "c09",
+            "c10"
+          ]
+        },
+        {
+          "id": "data_quality_scorecard.nulls.c01",
+          "kind": "nulls",
+          "column": "c01",
+          "limit": 0.01
+        },
+        {
+          "id": "data_quality_scorecard.nulls.c02",
+          "kind": "nulls",
+          "column": "c02",
+          "limit": 0.01
+        },
+        {
+          "id": "data_quality_scorecard.nulls.c03",
+          "kind": "nulls",
+          "column": "c03",
+          "limit": 0.01
+        },
+        {
+          "id": "data_quality_scorecard.nulls.c04",
+          "kind": "nulls",
+          "column": "c04",
+          "limit": 0.01
+        },
+        {
+          "id": "data_quality_scorecard.nulls.c05",
+          "kind": "nulls",
+          "column": "c05",
+          "limit": 0.01
+        },
+        {
+          "id": "data_quality_scorecard.nulls.c06",
+          "kind": "nulls",
+          "column": "c06",
+          "limit": 0.01
+        },
+        {
+          "id": "data_quality_scorecard.nulls.c07",
+          "kind": "nulls",
+          "column": "c07",
+          "limit": 0.01
+        },
+        {
+          "id": "data_quality_scorecard.nulls.c08",
+          "kind": "nulls",
+          "column": "c08",
+          "limit": 0.01
+        },
+        {
+          "id": "data_quality_scorecard.nulls.c09",
+          "kind": "nulls",
+          "column": "c09",
+          "limit": 0.01
+        },
+        {
+          "id": "data_quality_scorecard.nulls.c10",
+          "kind": "nulls",
+          "column": "c10",
+          "limit": 0.01
+        }
+      ]
+    }
+  },
+  "sources": {
+    "loyalty-ledger": {
+      "kind": "database",
+      "owner": "Loyalty",
+      "region_share": {
+        "EU-1": 0.41,
+        "EU-2": 0.37,
+        "EU-3": 0.22
+      }
+    },
+    "order-service": {
+      "kind": "database",
+      "owner": "various"
+    },
+    "payment-service": {
+      "kind": "database",
+      "owner": "various"
+    },
+    "promotion-engine": {
+      "kind": "database",
+      "owner": "various"
+    },
+    "rewards-catalogue": {
+      "kind": "database",
+      "owner": "various"
+    },
+    "notification-worker": {
+      "kind": "database",
+      "owner": "various"
+    },
+    "membership-api": {
+      "kind": "database",
+      "owner": "various"
+    },
+    "inventory-service": {
+      "kind": "database",
+      "owner": "various"
+    },
+    "search-service": {
+      "kind": "database",
+      "owner": "various"
+    },
+    "identity-provider": {
+      "kind": "database",
+      "owner": "various"
+    }
+  },
+  "reports": {
+    "finance_points_liability": {
+      "name": "Finance points-liability report",
+      "owner": "Finance",
+      "due": "08:00"
+    },
+    "campaign_dashboard": {
+      "name": "Campaign dashboard",
+      "owner": "Loyalty",
+      "due": "hourly"
+    },
+    "segmentation": {
+      "name": "Segmentation",
+      "owner": "Marketing",
+      "due": "09:00"
+    }
+  }
+}

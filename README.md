@@ -17,7 +17,7 @@ a governed AI layer for the software lifecycle and production operations.
 > Independently developed reference concept. All data shown is synthetic, and the prototype uses a
 > deterministic mock AI provider. Nothing here is a production outcome.
 
-**Code:** eight use cases are implemented, one folder each under [`use-cases/`](use-cases/), on a
+**Code:** nine use cases are implemented, one folder each under [`use-cases/`](use-cases/), on a
 shared [`core/`](core/), configured by [`config/product.toml`](config/product.toml).
 1. **Incident investigation:** on past incidents first, then alongside on-call engineers.
 2. **Knowledge & runbooks:** stale runbooks, repeat incidents and drafted fixes.
@@ -38,6 +38,9 @@ shared [`core/`](core/), configured by [`config/product.toml`](config/product.to
 8. **API contracts:** proposed event and API schemas checked field by field for breaking changes,
    every consumer found from the catalogue and traces with its impact, a migration plan, and notices
    to consumer teams for the producer team to approve.
+9. **Data pipelines:** freshness, volume, completeness and null-rate checks on every pipeline, each
+   failure traced upstream through lineage and change records to a likely cause with a confidence,
+   reruns in lineage order and notices to the owners of affected reports, for approval.
 
 See [section 5](#5-implementation) for what is built and
 [section 6](#6-decisions-and-trade-offs-made-during-development) for the decisions behind it.
@@ -399,6 +402,15 @@ skipped regional extract after a credential rotation, and drafts the notice to r
 
 ![Data pipelines](docs/stakeholder/screenshots/15-data-pipelines.png)
 
+### Data pipelines — working code
+Not the prototype: the page written by use case 9 ([section 5.9](#59-use-case-9--data-pipelines))
+from the synthetic pipeline catalogue and run records. `points_liability_daily` is 38% below its
+28-day median and region EU-2 is missing. The likely cause is `ledger_extract_eu2`, which skipped its
+02:10 run after CHG-2233 rotated its credential (medium-high, 0.78). The cause of the late
+`campaign_attribution` is not established, because no change touched its lineage.
+
+![Use case 9: data quality and freshness](docs/stakeholder/screenshots/25-data-pipelines-check.png)
+
 ### Access review
 Production access reviewed continuously: a leaver with live database access, an ownerless admin
 service account, a team mover's old deploy rights and standing admin grants. Rules set the risk,
@@ -418,7 +430,7 @@ an onboarding pack and a practice incident.
 ## 5. Implementation
 
 Code: [`core/`](core/) + one package per use case in [`use-cases/`](use-cases/) · Python 3.11+ ·
-standard library only · 249 automated tests · each package builds as an installable wheel. Eight use
+standard library only · 273 automated tests · each package builds as an installable wheel. Nine use
 cases are implemented, in priority order:
 
 | # | Use case | Status | What it proves |
@@ -431,8 +443,9 @@ cases are implemented, in priority order:
 | 6 | Capacity planning | Implemented | The next peak is forecast in code from history and the promotions calendar; missing data shows as unknown, not safe |
 | 7 | Resilience & DR | Implemented | Recovery readiness comes from measured drills, never from plans on paper; broken plan steps are found before a real recovery, and drills run in the sandbox only |
 | 8 | API contracts | Implemented | Breaking changes are found by rule before release, every consumer's impact comes from what it actually reads and which tests cover it, and a silent break is called out as one |
+| 9 | Data pipelines | Implemented | Bad data is caught before report users see it, each failure is traced to a likely cause with a confidence anyone can recompute, and an unproven cause stays "not established" |
 
-All eight share the same building blocks: read-only sources, evidence numbered in code, a deterministic
+All nine share the same building blocks: read-only sources, evidence numbered in code, a deterministic
 first pass, one structured model call with no tools, validation in code, policy-set approvals, an
 append-only audit log and an evaluation against held-out labels.
 
@@ -1028,7 +1041,65 @@ page [`contract-check-2026-11-17.html`](use-cases/api-contracts/reports/contract
 
 ![Use case 8: API contracts breaking-change check](docs/stakeholder/screenshots/24-api-contracts-check.png)
 
-### 5.9 Code structure and configuration
+### 5.9 Use case 9 — Data pipelines
+
+**Why ninth.** API contracts catches a producer breaking its consumers before release. This one
+catches data that is already wrong or late, before the people who read the report act on it. It
+needs the pipeline catalogue with lineage, today's run records with row-count history, and change
+records, all read-only. Every status, cause and confidence is decided in code, so the agent only
+explains and words the notices.
+
+```mermaid
+flowchart LR
+    A[Read-only sources<br/>pipeline catalogue + lineage<br/>run records + row history<br/>change records] --> B[Checks in code<br/>freshness · volume<br/>completeness · nulls · schema]
+    B --> C[Trace in code<br/>walk lineage upstream<br/>match changes · points]
+    C --> D[Follow-up in code<br/>affected reports · reruns<br/>in lineage order · notices]
+    D --> E[Model: summary, unknowns,<br/>notice text only]
+    E --> F[Validation in code<br/>no invented figures<br/>no certainty · no 'data is fine']
+    F --> G[Data platform approves notices<br/>owning team approves reruns]
+    G --> H[(Audit log)]
+```
+
+1. **Read.** Each pipeline's owner, schedule, checks, upstream nodes, credential and the reports it
+   feeds; today's runs with rows, partitions, null rates and columns; 28 days of row counts; and
+   change records.
+2. **Check (code).** Freshness against the schedule, row count against the history median,
+   expected partitions, null-rate limits and schema. The status is failed, late, failing or healthy.
+3. **Trace (code).** For each pipeline that is not healthy, the trace walks the lineage upstream. A
+   candidate cause is a node whose run failed, a node touched by a change in the last 24 hours (the
+   node, its credential or the source system), or both. Confidence is a sum of points, capped at
+   0.95. Below 0.5 the cause is **not established**, and changes in the window that do not reach the
+   lineage are listed as ruled out.
+4. **Follow up (code).** Every report downstream is marked "data incomplete", "data late" or "data
+   quality issue". When the cause is a failed upstream run, reruns are proposed in lineage order, the
+   first with a precondition taken from the change. Each affected report gets one notice to its
+   owners.
+5. **Explain (model) and validate (code).** The model writes a summary, adds unknowns and words each
+   notice. Validation rejects any figure not in the evidence, a likely cause stated as certain, a
+   notice that tells owners the data is fine, and a notice the code did not set up.
+6. **Approve (code, governance).** A Data platform lead or service owner decides notices, and the
+   pipeline's owning team decides reruns. A rerun cannot be approved before the one it depends on.
+   An agent never decides, and a new check needs new decisions.
+
+**Result (mock provider):** on 2026-11-17 at 07:15, **3 of 37** pipelines are late or failed and
+**5 of 412** checks fail. `points_liability_daily` is 38% below its 28-day median and region EU-2 is
+missing. The likely cause is `ledger_extract_eu2`, which skipped its 02:10 run with "credentials
+rejected" after CHG-2233 rotated `ledger-eu2-reader` at 23:40. EU-2 holds 37% of ledger rows, which
+gives a confidence of 0.30 + 0.20 + 0.10 + 0.18 = **0.78 (medium-high)**. `member_profile_snapshot`
+has 12% null countries against a 1% limit. It likely traces to CHG-2228, a membership-api release
+that made country optional (0.5, medium). The late `campaign_attribution` has no established cause:
+no change in the window touched its lineage, and CHG-2233 is ruled out because it uses a different
+credential. Three reports are affected. Two reruns wait in order, and three notices go to Finance,
+Loyalty and Marketing. All labelled statuses, failing checks, causes, reports and reruns match the
+labels.
+
+Reports: [`pipeline-check-2026-11-17.md`](use-cases/data-pipelines/reports/pipeline-check-2026-11-17.md) ·
+page [`pipeline-check-2026-11-17.html`](use-cases/data-pipelines/reports/pipeline-check-2026-11-17.html) ·
+[`pipelines-evaluation-mock.md`](use-cases/data-pipelines/reports/pipelines-evaluation-mock.md).
+
+![Use case 9: data quality and freshness](docs/stakeholder/screenshots/25-data-pipelines-check.png)
+
+### 5.10 Code structure and configuration
 
 The code is one platform core plus one folder per use case. Details, and how to add a use case:
 [`core/README.md`](core/README.md).
@@ -1048,6 +1119,7 @@ use-cases/
   capacity-planning/         ecc-capacity      (same layout)
   resilience-dr/             ecc-dr            (same layout)
   api-contracts/             ecc-contracts     (same layout)
+  data-pipelines/            ecc-pipelines     (same layout)
 shared-data/                 data read by more than one use case (runbooks, service catalogue, team directory, ServiceNow fixtures)
 scripts/                     synthetic data generator, README screenshots
 ```
@@ -1066,7 +1138,7 @@ scripts/                     synthetic data generator, README screenshots
   installed is reported by `ecc config validate`, never silently replaced by a default. Approval
   and risk rules stay in code, because they are governance.
 
-### 5.10 What is built, and what is not yet
+### 5.11 What is built, and what is not yet
 
 | Area | Built | Not yet |
 |------|-------|---------|
@@ -1079,17 +1151,18 @@ scripts/                     synthetic data generator, README screenshots
 | Use case 7 | Status from the latest measured drill with an explicit "not established", plan steps checked against the inventory (retired, unknown) and past drills (failed, not updated), ranked sandbox drill requests with windows from the RTO and retired steps corrected, drafted explanation with validation (no invented figures, no production drills), owning-team approval from the team directory, review ID binding decisions to one review, Markdown and HTML report, evaluation | A real DR tool and drill-record adapter, reading plans written as free text, handing approved drills to the Chaos engineering module, writing corrected steps back to the plan (deliberately not built), RTO estimates for services never drilled |
 | Use case 6 | Trend and uplift forecast scaled by region share, headroom bands with an explicit unknown, scaling and rightsizing proposals with cost and apply-by date, drafted explanation with validation, platform-lead approval from the team directory, plan ID binding decisions to one forecast, Markdown and HTML report with chart, evaluation | A real metrics adapter, intraday peaks (the time each constraint is hit), partner traffic forecasts, a backtest on a past promotion, handing approved proposals to the platform pipeline |
 | Use case 8 | 8 field rules for protobuf and OpenAPI (request and response sides), consumers from the catalogue and traces with undeclared consumers and catalogue drift reported, impact from fields read and the fields each contract test asserts on, silent and loud failures told apart, expand-migrate-contract plan, one notice per affected consumer with an owner, drafted notices with validation (no invented figures, no "compatible" claims), producer-team approval from the team directory, check ID binding decisions to one check, Markdown and HTML report with the schema diff, evaluation | Adapters for a real schema registry, API specs in Git, the trace store and the CI test registry; Avro and JSON Schema rules; enum value changes; a pipeline check that holds the release until the new version is published alongside the old; sending approved notices (the messaging module); tracking each consumer's migration |
+| Use case 9 | Freshness, volume, completeness, null-rate and schema checks on every pipeline, status with an explicit order (failed, late, failing), upstream tracing through lineage with change records matched to nodes, credentials and source systems, points-based confidence with a minimum below which the cause is "not established", ruled-out changes listed, affected reports marked, reruns in lineage order with preconditions, one notice per affected report, drafted notices with validation (no invented figures, no certainty, no "data is fine"), Data platform approval of notices and owning-team approval of reruns in order, check ID binding decisions to one check, Markdown and HTML report with the lineage strip, evaluation | Adapters for a real orchestrator, warehouse and data catalogue; column-level lineage; distribution checks beyond null rates; a backtest on past pipeline incidents; marking the report in the BI tool and running approved reruns (the orchestrator) |
 | Platform | Core package, plugin contract, one `ecc` CLI, product configuration with strict validation and environment overrides, a package per use case | Per-environment configuration files, secrets from a vault, a service deployment |
-| Model | Mock (default) and one Claude Opus 5.5 client in core, used by every use case; request shape tested offline | A paid run with Claude. Commands are ready: `ecc incident replay --provider claude`, `ecc knowledge evaluate --provider claude`, `ecc architecture evaluate --provider claude`, `ecc change assess --provider claude`, `ecc finops analyse --provider claude`, `ecc capacity forecast --provider claude`, `ecc dr check --provider claude`, `ecc contracts check --provider claude` |
-| Governance | Policy-set risk and approval (release gate, FinOps team decisions, platform-lead approval of scaling, owning-team approval of sandbox-only drills, producer-team approval of consumer notices, all in code), append-only audit, secret redaction, injection flagging | Approval workflow and UI from the prototype; tamper-evident audit storage |
-| Quality | 249 tests (40 core, 27 + 13 + 35 + 17 + 55 + 17 + 22 + 23 per use case), compile check, a test that use cases never import each other and that covers every package folder, the first four packages built and installed in a clean virtualenv | CI pipeline; wheel builds of `ecc-finops`, `ecc-capacity`, `ecc-dr` and `ecc-contracts` (the local Python lacks the `wheel` package) |
+| Model | Mock (default) and one Claude Opus 5.5 client in core, used by every use case; request shape tested offline | A paid run with Claude. Commands are ready: `ecc incident replay --provider claude`, `ecc knowledge evaluate --provider claude`, `ecc architecture evaluate --provider claude`, `ecc change assess --provider claude`, `ecc finops analyse --provider claude`, `ecc capacity forecast --provider claude`, `ecc dr check --provider claude`, `ecc contracts check --provider claude`, `ecc pipelines check --provider claude` |
+| Governance | Policy-set risk and approval (release gate, FinOps team decisions, platform-lead approval of scaling, owning-team approval of sandbox-only drills, producer-team approval of consumer notices, Data platform approval of report notices and ordered owning-team approval of reruns, all in code), append-only audit, secret redaction, injection flagging | Approval workflow and UI from the prototype; tamper-evident audit storage |
+| Quality | 273 tests (40 core, 27 + 13 + 35 + 17 + 55 + 17 + 22 + 23 + 24 per use case), compile check, a test that use cases never import each other and that covers every package folder, the first four packages built and installed in a clean virtualenv | CI pipeline; wheel builds of `ecc-finops`, `ecc-capacity`, `ecc-dr`, `ecc-contracts` and `ecc-pipelines` (the local Python lacks the `wheel` package) |
 
-### 5.11 Build, test and run
+### 5.12 Build, test and run
 
 Python 3.11 or newer; nothing to install for the mock provider. Run from the repository root.
 
 ```bash
-python -m pytest                                   # 249 tests across core and the eight use cases, no network
+python -m pytest                                   # 273 tests across core and the nine use cases, no network
 python ecc.py use-cases                            # what is enabled
 python ecc.py config validate                      # check config/product.toml and every data path
 
@@ -1151,9 +1224,17 @@ python ecc.py contracts decide NOTICE-PointsAccrued-notification-worker --by lee
 python ecc.py contracts status
 python ecc.py contracts evaluate
 
+# Use case 9: data pipelines
+python ecc.py pipelines check                      # checks, traced causes, reports, reruns, notices -> runs/pipelines/report.html
+python ecc.py pipelines decide RERUN-ledger_extract_eu2 --by maya.lead --note "Secret updated 07:20"   # owning team (Data platform)
+python ecc.py pipelines decide NOTICE-finance_points_liability --by maya.lead   # Data platform lead or service owner
+python ecc.py pipelines status
+python ecc.py pipelines evaluate
+
 # Install as packages (optional): then `ecc ...` replaces `python ecc.py ...`
 pip install -e core -e use-cases/incident-investigation -e use-cases/knowledge-runbooks -e use-cases/architecture-adlc -e use-cases/change-risk -e use-cases/finops \
-            -e use-cases/capacity-planning -e use-cases/resilience-dr -e use-cases/api-contracts
+            -e use-cases/capacity-planning -e use-cases/resilience-dr -e use-cases/api-contracts \
+            -e use-cases/data-pipelines
 
 # With Claude (costs money; needs ANTHROPIC_API_KEY or an `ant auth login` profile)
 pip install -e "core[claude]"
@@ -1165,6 +1246,7 @@ python ecc.py finops analyse --provider claude
 python ecc.py capacity forecast --provider claude
 python ecc.py dr check --provider claude
 python ecc.py contracts check --provider claude
+python ecc.py pipelines check --provider claude
 ```
 
 ---
@@ -1317,7 +1399,19 @@ python ecc.py contracts check --provider claude
 | Who may approve a notice | An active engineering lead or service owner of the producer team | Each consumer team, or the Platform team | The producer owns the change and what it asks of others; consumers own their migration |
 | What the model may write | The summary, unknowns and notice text; code sets recipients and actions, and rejects "compatible" or "no action needed" in a notice | Let the model pick recipients | A notice that talks a consumer out of acting is the failure this use case exists to prevent |
 
-### 6.10 Decisions made while building
+### 6.10 Use case 9 — Data pipelines
+
+| Decision | Chosen | Alternative considered | Why |
+|----------|--------|------------------------|-----|
+| Volume baseline | Median of 28 daily row counts, ±20% | Mean and standard deviation, or yesterday's count | The median ignores one bad day in the history; ±20% can be read and argued about |
+| How a cause is found | Walk the lineage upstream and match change records to nodes, credentials and source systems | Let the model read logs and guess | A cause has to be on the data's path; a change elsewhere at the same time is listed as ruled out, not blamed |
+| Confidence | A sum of named points, capped at 0.95; below 0.5 the cause is "not established" | A model-reported score | Anyone can recompute 0.30 + 0.20 + 0.10 + 0.18 = 0.78, and nothing is ever shown as certain |
+| Size match | The candidate's share of the source (EU-2 = 37%) within 5 points of the drop (38%) | Ignore the size of the drop | A drop that matches the missing piece is strong evidence that costs nothing to check |
+| Reruns | Proposed only for a failed upstream run with an established cause, in lineage order, the first with a precondition from the change | Rerun everything that failed | Rerunning before the credential is fixed fails again; rerunning the report before its extract repeats the bad numbers |
+| Who approves | Data platform for notices; the pipeline's owning team for reruns, in order | One approver for both | The data platform answers for the data a report reads; the owning team answers for its own pipeline |
+| What the model may write | The summary, unknowns and notice text; validation rejects certainty and "data is fine" | Let the model set the cause | A notice that sounds certain, or reassures report owners, is how wrong numbers reach a decision |
+
+### 6.11 Decisions made while building
 
 | Situation | Decision | Why |
 |-----------|----------|-----|
@@ -1353,6 +1447,9 @@ python ecc.py contracts check --provider claude
 | The prototype screen showed `membership-api` as a declared consumer of `PointsAccrued`; the shared catalogue lists `data-warehouse` instead | Kept the catalogue's four declared consumers and made `membership-api` a consumer found only in traces | Change risk's "4 consumers" still holds, and the undeclared consumer shows what traces add |
 | Use case 8 needed declared consumers for two more contracts | Added `MemberProfile` and `OrderPlaced` to the shared catalogue | Unlike DR's case the data belongs in the catalogue; change risk looks contracts up by name, and its results and tests did not change |
 | The first run crashed in the mock: its notice templates were a dict, so every branch was built and one joined an empty field list | Only the branch that applies is built | Found on the first run |
+| Use case 9 needed a Data platform approver, and the shared team directory had none | Added a Data platform engineering lead and engineer to the shared directory | No other use case counts people, and the knowledge use case already names the team |
+| The finance notice first quoted a confidence of 0.6, not 0.78: two failing pipelines share one cause, and the mock kept the last one | The notice keeps the most confident trace for each cause | Found by reading the first report, then pinned by a test |
+| A test expected 0.48 to be a lead cause once the change record fell outside the window | The code was right: 0.48 is below 0.5, so the cause is "not established"; the test was fixed | The rule behaved as designed; the expectation was wrong |
 
 ---
 
